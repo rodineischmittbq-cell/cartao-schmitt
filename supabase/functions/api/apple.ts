@@ -58,7 +58,12 @@ const dataBR = (iso?: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/
 function passJson(e: any, token: string, aviso?: string) {
   const p = e.premio, n = e.aniversario;
   const back: any[] = [];
-  if (aviso) back.push({ key: "aviso", label: "Último aviso", value: aviso, changeMessage: "%@" });
+  if (aviso) {
+    const link = aviso.match(/https:\/\/\S+/)?.[0];
+    const campo: any = { key: "aviso", label: "Recado do Schmitt", value: aviso, changeMessage: "%@" };
+    if (link) campo.attributedValue = aviso.replace(link, `<a href="${link}">${link}</a>`);
+    back.push(campo);
+  }
   if (p) back.push({ key: "premio", label: "Seu almoço grátis", value: `Liberado! Use de segunda a quinta até ${dataBR(p.vence_em)}. Encoste o celular no totem do caixa e avise que quer usar.` });
   if (n && n.disponivel) back.push({ key: "niver", label: "Feliz aniversário!", value: `Venha com ${n.acompanhantes} amigos pagantes até ${dataBR(n.ate)} e o seu almoço é por nossa conta.` });
   back.push(

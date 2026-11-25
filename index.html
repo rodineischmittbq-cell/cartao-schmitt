@@ -83,6 +83,7 @@
       <label class="campo" for="whats">WhatsApp com DDD<input type="tel" id="whats" inputmode="tel" autocomplete="tel" placeholder="(47) 99999-9999" required></label>
       <label class="campo" for="nasc">Data de aniversário<input type="text" id="nasc" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10" required></label>
       <label class="aceite" for="lgpd"><input type="checkbox" id="lgpd"> <span>Li o <a href="regulamento.html">regulamento</a> e autorizo o Schmitt Buffet a usar meu nome, WhatsApp e aniversário para o cartão e para me enviar avisos.</span></label>
+      <label class="aceite" for="metaAds"><input type="checkbox" id="metaAds"> <span>Opcional: autorizo o Schmitt Buffet a usar minhas visitas para mostrar anúncios do restaurante no Facebook e no Instagram.</span></label>
       <p class="err" id="e" ${msg ? "" : "hidden"}>${csEsc(msg || "")}</p>
       <button class="btn principal" id="ok" type="submit">Criar meu cartão</button>
       <button class="link" type="button" id="jaTenho">Já tenho cartão</button>
@@ -103,7 +104,8 @@
       if (!nascimento) return falha("Digite a data de aniversário completa, por exemplo 06/11/1985.");
       if (!lgpd) return falha("Marque o aceite do regulamento para criar o cartão.");
       ok.disabled = true; ok.textContent = "Criando o seu cartão…";
-      const r = await csApi("/cadastro", { nome, whatsapp, nascimento, lgpd });
+      const meta_ads = document.getElementById("metaAds").checked;
+      const r = await csApi("/cadastro", { nome, whatsapp, nascimento, lgpd, meta_ads });
       if (r.erro) { ok.disabled = false; ok.textContent = "Criar meu cartão"; return falha(csMsgErro(r.erro)); }
       if (!depoisDeEntrar(r.token)) telaCartao(Object.assign({}, r.cartao, { novo: r.novo }), r.novo ? "Cartão criado! Você já ganhou 2 carimbos." : "Encontramos o seu cartão.");
     });

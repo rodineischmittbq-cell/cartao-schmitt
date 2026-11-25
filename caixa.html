@@ -23,6 +23,7 @@
   .now{min-height:300px;align-content:center}
   .now .nome{font-size:2rem;font-weight:800}
   .now .sub{font-size:1.1rem}
+  .vip{display:inline-block;vertical-align:middle;font-size:.8rem;font-weight:800;letter-spacing:.08em;color:#6b4500;border:1.5px solid var(--gold);background:var(--gold-soft);border-radius:6px;padding:2px 7px;margin-right:4px}
   .act{border-radius:14px;padding:14px;display:grid;gap:10px;text-align:left}
   .act.gold{background:var(--gold-soft);border:2px solid var(--gold)}
   .act.info{background:#e7f3f9;border:1px solid var(--brand)}
@@ -152,7 +153,7 @@
     if (!atual) { el.innerHTML = `<p class="muted" style="text-align:center;font-size:1.2rem">Aguardando o cliente encostar o celular no totem…</p>`; return; }
     const t = atual.toque, c = t.cliente || {}, [cls, rot] = ROTULO[t.status] || ["bad", t.status];
     let h = `<div class="row" style="justify-content:space-between"><span class="pill ${cls}">${rot}</span><span class="muted small">${csEsc(t.hora)} · ${csEsc(t.via)}</span></div>
-      <p class="nome">${csEsc(c.nome || "")}</p>
+      ${c.grupo === "vip" ? `<p class="nome"><span class="vip" title="Cliente VIP: vem muito ao restaurante">VIP</span> ${csEsc(String(c.nome || "").split(" ")[0])}</p><p class="muted small" style="margin-top:-6px">${csEsc(c.nome || "")} · chame pelo nome</p>` : `<p class="nome">${csEsc(c.nome || "")}</p>`}
       <p class="sub">${csEsc(c.codigo || "")} · <b>${c.carimbos ?? "-"}/${c.meta ?? 12}</b> carimbos${c.hoje && c.hoje.tipo === "carimbo" && c.hoje.qtd === 2 ? " · <b>dobro</b>" : ""}</p>`;
     if (atual.resultado) h += atual.resultado;
     else if (usouBeneficio(c)) h += `<div class="act info"><h3>${c.hoje.tipo === "premio" ? "Prêmio já entregue hoje" : "Almoço de aniversário já liberado hoje"}</h3></div>`;
@@ -197,7 +198,7 @@
     el.innerHTML = lista.map((t, i) => {
       const c = t.cliente || {}, [cls, rot] = ROTULO[t.status] || ["bad", t.status];
       const flag = precisaAcao(c) ? ` <span class="pill gold">${c.premio && c.premio.pode_usar_hoje ? "prêmio" : "aniversário"}</span>` : "";
-      return `<button class="item" data-i="${i}" type="button"><span class="muted">${csEsc(t.hora)}</span><span class="n">${csEsc(c.nome || "")}${flag}</span><span class="pill ${cls}">${rot}</span></button>`;
+      return `<button class="item" data-i="${i}" type="button"><span class="muted">${csEsc(t.hora)}</span><span class="n">${c.grupo === "vip" ? '<span class="vip" style="font-size:.65rem;padding:1px 5px">VIP</span>' : ""}${csEsc(c.nome || "")}${flag}</span><span class="pill ${cls}">${rot}</span></button>`;
     }).join("");
     el.querySelectorAll(".item").forEach((b) => b.onclick = () => { atual = { toque: lista[Number(b.dataset.i)], resultado: null }; renderAtual(); });
   }

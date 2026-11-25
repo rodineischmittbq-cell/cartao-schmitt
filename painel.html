@@ -61,6 +61,19 @@
   .tag.verde{background:var(--verde-claro);color:var(--verde)}
   .tag.cinza{background:#e8eef2;color:var(--cinza)}
   .tag.vermelho{background:var(--erro-claro);color:var(--erro)}
+  .tag.azul{background:#dcedf6;color:#0a5f86}
+  .tag.laranja{background:#fde9d4;color:#8a4b0b}
+  .grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+  .grupo{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:14px 16px;display:grid;gap:4px;text-align:left;font:inherit;color:inherit;cursor:pointer;border-top:4px solid var(--cor,#cdd8df)}
+  .grupo[aria-pressed="true"]{outline:3px solid rgba(11,127,174,.35);outline-offset:1px}
+  .grupo b{font-family:var(--f-marca);font-weight:400;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+  .grupo .nome-g{font-weight:800;font-size:.95rem}
+  .grupo .var{font-size:.8rem;color:var(--cinza)}
+  .grupo .var.sobe{color:var(--verde)} .grupo .var.desce{color:var(--erro)}
+  .grupo .def{font-size:.78rem;color:var(--cinza);line-height:1.3}
+  .aprovar{border:1px solid #f0c9a0;background:#fffaf4;border-radius:14px;padding:14px;display:grid;gap:10px}
+  .aprovar textarea{min-height:64px}
+  .regra-grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
   .form-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
   select{border:1.5px solid var(--linha);background:#fff;border-radius:12px;padding:12px;font:500 1rem var(--f-texto);color:var(--tinta);width:100%}
   textarea{border:1.5px solid var(--linha);background:#fff;border-radius:12px;padding:12px;font:500 .98rem var(--f-texto);color:var(--tinta);width:100%;min-height:90px;resize:vertical}
@@ -153,6 +166,7 @@
       <div class="marca"><img src="logo.png" alt="Schmitt Buffet e Eventos"><h1>Painel do Cartão Schmitt</h1></div>
       <nav class="abas" role="tablist" aria-label="Seções do painel">
         <button role="tab" data-aba="geral">Visão geral</button>
+        <button role="tab" data-aba="mapa">Mapa do cliente</button>
         <button role="tab" data-aba="clientes">Clientes</button>
         <button role="tab" data-aba="equipe">Equipe</button>
         <button role="tab" data-aba="regras">Regras e avisos</button>
@@ -169,7 +183,7 @@
     document.querySelectorAll("[data-aba]").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
     const c = document.getElementById("conteudo");
     c.innerHTML = `<div class="bloco"><div class="spinner escuro"></div></div>`;
-    ({ geral: abaGeral, clientes: abaClientes, equipe: abaEquipe, regras: abaRegras, totens: abaTotens })[aba](c).catch((e) => { if (e.message !== "sessao") c.innerHTML = `<div class="bloco"><p class="err">${csEsc(csMsgErro("falha_conexao"))}</p></div>`; });
+    ({ geral: abaGeral, mapa: abaMapa, clientes: abaClientes, equipe: abaEquipe, regras: abaRegras, totens: abaTotens })[aba](c).catch((e) => { if (e.message !== "sessao") c.innerHTML = `<div class="bloco"><p class="err">${csEsc(csMsgErro("falha_conexao"))}</p></div>`; });
   }
 
   // ---------- Visão geral ----------
@@ -232,6 +246,134 @@
         <td>${x.tipo === "premio" ? '<span class="tag ouro">Prêmio</span>' : `<span class="tag verde">Aniversário +${x.acompanhantes}</span>`}</td><td class="num">${csMoeda(x.valor)}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td colspan="3">${b.length} ${b.length === 1 ? "almoço grátis" : "almoços grátis"}</td><td class="num">${csMoeda(tot)}</td></tr></tfoot></table></div>`
       : `<p class="vazio">Nenhum almoço grátis liberado em ${dataBR(dia)}.</p>`;
+  }
+
+  // ---------- Mapa do cliente ----------
+  const GRUPOS = [
+    ["vip", "VIP", "ouro", "#e8a33d"], ["frequente", "Frequente", "verde", "#2e8b57"], ["ocasional", "Ocasional", "cinza", "#8aa0ad"],
+    ["novo", "Novo", "azul", "#0b7fae"], ["risco", "Em risco", "laranja", "#e07b1a"], ["sumido", "Sumido", "vermelho", "#c0392b"], ["inativo", "Inativo", "cinza", "#cdd8df"],
+  ];
+  const GN = Object.fromEntries(GRUPOS.map((g) => [g[0], g]));
+  const tagGrupo = (g) => g && GN[g] ? `<span class="tag ${GN[g][2]}">${GN[g][1]}</span>` : '<span class="tag cinza">—</span>';
+  let mapaFiltro = "todos", mapaBusca = "", mapa = null;
+  function defGrupo(g, m) {
+    return {
+      vip: `${m.vip_min}+ visitas em ${m.janela_dias} dias`, frequente: `${m.freq_min} a ${m.vip_min - 1} visitas em ${m.janela_dias} dias`,
+      ocasional: `${m.ocasional_min} a ${m.freq_min - 1} visitas em ${m.janela_dias} dias`, novo: `cadastro há menos de ${m.novo_dias} dias`,
+      risco: `vinha toda semana, ${m.risco_dias} a ${m.sumido_dias - 1} dias sem vir`, sumido: `vinha toda semana, ${m.sumido_dias}+ dias sem vir`,
+      inativo: "nenhuma visita recente e não era de toda semana",
+    }[g];
+  }
+  async function abaMapa(c) {
+    mapa = await api("mapa");
+    const m = mapa.config.mapa, ant = mapa.semana_passada;
+    const pend = mapa.avisos.filter((a) => a.status === "pendente");
+    const hist = mapa.avisos.filter((a) => a.status !== "pendente");
+    const total = mapa.clientes.length;
+    c.innerHTML = `
+    <section class="bloco">
+      <div class="linha entre"><div><h2>Mapa do cliente</h2><p class="sub" style="margin-top:2px">${total} ${total === 1 ? "cartão" : "cartões"} · atualizado ${mapa.atualizado ? "em " + dataBR(mapa.atualizado) : "ainda não"}${ant ? " · comparando com " + dataBR(mapa.comparado_com) : " · a comparação com a semana anterior aparece depois de 7 dias"}</p></div>
+        <button class="btn sm" id="mAtual" type="button">Atualizar agora</button></div>
+      <div class="grupos">${GRUPOS.map(([k, l, , cor]) => {
+        const n = mapa.grupos[k] || 0, d = ant ? n - (ant[k] || 0) : null;
+        return `<button class="grupo" type="button" data-g="${k}" aria-pressed="${mapaFiltro === k}" style="--cor:${cor}"><span class="nome-g">${l}</span><b>${n}</b>
+          <span class="var ${d > 0 ? "sobe" : d < 0 ? "desce" : ""}">${d === null ? "&nbsp;" : d === 0 ? "igual à semana passada" : (d > 0 ? "+" : "") + d + " na semana"}</span>
+          <span class="def">${defGrupo(k, m)}</span></button>`; }).join("")}</div>
+    </section>
+    ${pend.length ? `<section class="bloco"><h2>Avisos para aprovar</h2>
+      <p class="sub">“Sentimos sua falta” para quem sumiu. Nada sai sem você aprovar, e cada cliente recebe no máximo 1 a cada ${m.sumido_intervalo} dias.</p>
+      ${pend.map((a) => `<div class="aprovar" data-aviso="${a.id}"><div class="linha entre"><div><b>${csEsc(a.nome)}</b> <span class="muted small">${csEsc(a.codigo)} · última visita ${dataBR(a.ultima)} · ${fone(a.whatsapp)}</span></div>
+          ${a.wallet ? "" : '<span class="tag cinza">Sem cartão na carteira do celular</span>'}</div>
+        <textarea maxlength="200" aria-label="Texto do aviso para ${csEsc(a.nome)}">${csEsc(a.texto)}</textarea>
+        <div class="linha"><button class="btn sm dark" data-ap="${a.id}" type="button">${a.wallet ? "Aprovar e enviar" : "Aprovar"}</button><button class="btn sm" data-de="${a.id}" type="button">Descartar</button>
+          ${a.wallet ? "" : '<span class="small muted">Ele não salvou o cartão na Wallet, então a notificação não chega. Dá para chamar no WhatsApp.</span>'}${a.wallet ? "" : zap(a.whatsapp)}</div></div>`).join("")}
+    </section>` : ""}
+    <section class="bloco">
+      <div class="linha entre"><h2 id="mTit">Clientes</h2>
+        <input type="text" id="mBusca" placeholder="Buscar por nome" value="${csEsc(mapaBusca)}" style="max-width:300px" aria-label="Buscar cliente por nome"></div>
+      <div class="chips" id="mChips">${[["todos", "Todos"], ...GRUPOS.map((g) => [g[0], g[1]])].map(([k, l]) => `<button aria-pressed="${mapaFiltro === k}" data-f="${k}" type="button">${l}</button>`).join("")}</div>
+      <div id="mLista"></div>
+    </section>
+    <div class="duas">
+      <section class="bloco"><h2>Aniversariantes da semana</h2>
+        ${mapa.aniversariantes.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>Dia</th><th>Grupo</th><th></th></tr></thead><tbody>${mapa.aniversariantes.map((x) => `<tr>
+          <td>${csEsc(x.nome)}<br><span class="muted small">${fone(x.whatsapp)}</span></td><td>${DIAS[new Date(x.dia + "T12:00").getDay()]} ${dataBR(x.dia).slice(0, 5)}</td><td>${tagGrupo(x.grupo)}</td><td>${zap(x.whatsapp)}</td></tr>`).join("")}</tbody></table></div>`
+          : '<p class="vazio">Ninguém faz aniversário esta semana.</p>'}
+      </section>
+      <section class="bloco"><h2>Avisos dos últimos 30 dias</h2>
+        ${hist.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>Aviso</th><th>Situação</th></tr></thead><tbody>${hist.map((a) => `<tr><td>${csEsc(a.nome)}</td>
+          <td>${a.tipo === "sumido" ? "Sentimos sua falta" : "Avaliação no Google"}</td><td>${{ enviado: `<span class="tag verde">Enviado ${dataBR(a.enviado)}</span>`, aprovado: '<span class="tag azul">Na fila</span>',
+            descartado: `<span class="tag cinza">${a.motivo === "voltou" ? "Voltou antes" : "Descartado"}</span>`, sem_wallet: '<span class="tag cinza">Sem Wallet</span>', falhou: '<span class="tag vermelho">Falhou</span>' }[a.status] || a.status}</td></tr>`).join("")}</tbody></table></div>`
+          : '<p class="vazio">Nenhum aviso ainda.</p>'}
+      </section>
+    </div>
+    <form class="bloco" id="mCfg" novalidate><h2>Configuração do mapa</h2>
+      <p class="sub">Os grupos são recalculados todo dia de manhã. Mudou um número? Clique em “Atualizar agora” depois de salvar.</p>
+      <div class="regra-grupo">
+        <label class="campo">Janela de contagem (dias)<input type="number" data-m="janela_dias" min="7" max="90" value="${m.janela_dias}"></label>
+        <label class="campo">VIP a partir de (visitas)<input type="number" data-m="vip_min" min="2" max="60" value="${m.vip_min}"></label>
+        <label class="campo">Frequente a partir de (visitas)<input type="number" data-m="freq_min" min="2" max="60" value="${m.freq_min}"></label>
+        <label class="campo">Ocasional a partir de (visitas)<input type="number" data-m="ocasional_min" min="1" max="60" value="${m.ocasional_min}"></label>
+        <label class="campo">Novo: cadastro há menos de (dias)<input type="number" data-m="novo_dias" min="1" max="120" value="${m.novo_dias}"></label>
+        <label class="campo">“Vinha toda semana”: visitas mínimas<input type="number" data-m="habito_visitas" min="2" max="30" value="${m.habito_visitas}"></label>
+        <label class="campo">…nos dias antes da última visita<input type="number" data-m="habito_janela" min="7" max="90" value="${m.habito_janela}"></label>
+        <label class="campo">Em risco a partir de (dias sem vir)<input type="number" data-m="risco_dias" min="3" max="120" value="${m.risco_dias}"></label>
+        <label class="campo">Sumido a partir de (dias sem vir)<input type="number" data-m="sumido_dias" min="4" max="180" value="${m.sumido_dias}"></label>
+        <label class="campo">Intervalo mínimo entre avisos de sumido (dias)<input type="number" data-m="sumido_intervalo" min="7" max="180" value="${m.sumido_intervalo}"></label>
+      </div>
+      <label class="campo" for="mSumTx">Texto do aviso “Sentimos sua falta”<textarea id="mSumTx" maxlength="200">${csEsc(mapa.config.sumido_texto)}</textarea></label>
+      <p class="small muted">Use {nome} para o primeiro nome. Você ainda pode mudar o texto de cada aviso na hora de aprovar.</p>
+      <div class="aviso-item"><header><div><h3>Pedido de avaliação no Google</h3><p>Algumas horas depois da 3ª visita, uma vez por cliente, para todos. Sai sozinho quando ligado.</p></div>
+        <label class="chave"><input type="checkbox" id="mAvOn" ${mapa.config.avaliacao_ativo ? "checked" : ""} aria-label="Ligar pedido de avaliação"><span></span></label></header>
+        <div class="form-grade">
+          <label class="campo" for="mAvUrl">Link direto de avaliação do Google<input type="text" inputmode="url" id="mAvUrl" placeholder="https://g.page/r/.../review" value="${csEsc(mapa.config.avaliacao_url || "")}"></label>
+          <label class="campo" for="mAvH">Horas depois da 3ª visita<input type="number" id="mAvH" min="1" max="48" value="${mapa.config.avaliacao_horas}"></label>
+        </div>
+        <label class="campo" for="mAvTx">Texto<textarea id="mAvTx" maxlength="300">${csEsc(mapa.config.avaliacao_texto)}</textarea></label>
+        <p class="small muted">Use {nome} e {link}. Só pede para quem fizer a 3ª visita depois de ligado, então quem já é cliente antigo não recebe de uma vez.</p>
+      </div>
+      <p class="err" id="mErr" hidden></p>
+      <div><button class="btn principal">Salvar configuração</button></div>
+    </form>`;
+    listaMapa();
+    c.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { mapaFiltro = mapaFiltro === b.dataset.g ? "todos" : b.dataset.g; sincFiltro(); listaMapa(); document.getElementById("mTit").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    c.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { mapaFiltro = b.dataset.f; sincFiltro(); listaMapa(); });
+    document.getElementById("mBusca").oninput = (e) => { mapaBusca = e.target.value; listaMapa(); };
+    document.getElementById("mAtual").onclick = async (e) => { e.target.disabled = true; await api("mapa-atualizar"); toast("Mapa atualizado"); mostrar(); };
+    c.querySelectorAll("[data-ap],[data-de]").forEach((b) => b.onclick = async () => {
+      const id = b.dataset.ap || b.dataset.de, aprovar = !!b.dataset.ap;
+      const texto = c.querySelector(`[data-aviso="${id}"] textarea`).value;
+      b.disabled = true;
+      const x = await api("aviso-decidir", { id, aprovar, texto });
+      if (x.erro) { toast("Esse aviso já foi resolvido"); return mostrar(); }
+      toast(aprovar ? (x.enviados ? "Aviso enviado" : "Aviso aprovado") : "Aviso descartado"); mostrar();
+    });
+    document.getElementById("mCfg").addEventListener("submit", async (ev) => { ev.preventDefault();
+      const mm = {}; c.querySelectorAll("[data-m]").forEach((i) => mm[i.dataset.m] = +i.value);
+      const x = await api("mapa-config", { config: { mapa: mm, sumido_texto: document.getElementById("mSumTx").value,
+        avaliacao_ativo: document.getElementById("mAvOn").checked, avaliacao_url: document.getElementById("mAvUrl").value,
+        avaliacao_horas: +document.getElementById("mAvH").value, avaliacao_texto: document.getElementById("mAvTx").value } });
+      const e = document.getElementById("mErr");
+      if (x.erro) { e.hidden = false; e.textContent = document.getElementById("mAvOn").checked && !/^https:\/\//.test(document.getElementById("mAvUrl").value)
+        ? "Para ligar o pedido de avaliação, cole o link do Google (começa com https://)." : "Algum número está fora do permitido. VIP precisa ser maior que Frequente, Frequente maior que Ocasional e Sumido maior que Em risco."; return; }
+      e.hidden = true; toast("Configuração salva"); });
+  }
+  function sincFiltro() {
+    document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.f === mapaFiltro));
+    document.querySelectorAll("[data-g]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.g === mapaFiltro));
+  }
+  function listaMapa() {
+    const el = document.getElementById("mLista"); if (!el) return;
+    const q = mapaBusca.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const l = mapa.clientes.filter((x) => (mapaFiltro === "todos" || x.grupo === mapaFiltro)
+      && (!q || String(x.nome).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
+    document.getElementById("mTit").textContent = (mapaFiltro === "todos" ? "Clientes" : GN[mapaFiltro][1]) + ` (${l.length})`;
+    const mostra = l.slice(0, 300);
+    el.innerHTML = l.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>Grupo</th><th>Telefone</th><th>Última visita</th><th class="num">Visitas no mês</th><th class="num">Total de visitas</th><th></th></tr></thead>
+      <tbody>${mostra.map((x) => `<tr><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)}</span></td><td>${tagGrupo(x.grupo)}</td><td>${fone(x.whatsapp)}</td>
+        <td>${dataBR(x.ultima)}</td><td class="num">${x.mes}</td><td class="num">${x.total}</td><td>${zap(x.whatsapp)}</td></tr>`).join("")}</tbody></table></div>
+      ${l.length > mostra.length ? `<p class="small muted">Mostrando ${mostra.length} de ${l.length}. Use a busca para achar alguém.</p>` : ""}`
+      : `<p class="vazio">${q ? `Ninguém com “${csEsc(mapaBusca)}” aqui.` : "Ninguém neste grupo agora."}</p>`;
   }
 
   // ---------- Clientes ----------
@@ -349,7 +491,8 @@
     </form>
     <section class="bloco"><h2>Avisos automáticos</h2>
       <p class="nota">Os avisos aparecem na tela de bloqueio do cliente. Eles começam a ser enviados quando o cartão estiver na Apple Wallet e no Google Wallet. Pode deixar tudo configurado desde já.</p>
-      <div class="grid" style="display:grid;gap:12px">${config.avisos.map((a) => `
+      <p class="small muted">O aviso de quem sumiu agora fica no Mapa do cliente, e cada um passa pela sua aprovação antes de sair.</p>
+      <div class="grid" style="display:grid;gap:12px">${config.avisos.filter((a) => a.tipo !== "sumido").map((a) => `
         <div class="aviso-item"><header><div><h3>${AVISOS[a.tipo][0]}</h3><p>${AVISOS[a.tipo][1]}</p></div>
           <label class="chave"><input type="checkbox" data-av="${a.tipo}" ${a.ativo ? "checked" : ""} aria-label="Ligar aviso ${AVISOS[a.tipo][0]}"><span></span></label></header>
           <textarea data-tx="${a.tipo}" maxlength="200" aria-label="Texto do aviso ${AVISOS[a.tipo][0]}">${csEsc(a.texto)}</textarea>

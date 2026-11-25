@@ -26,7 +26,7 @@ const novoToken = () => {
 };
 const semId = (e: Record<string, unknown> | null) => {
   if (!e) return e;
-  const { id: _id, ...r } = e;
+  const { id: _id, grupo: _g, ...r } = e;
   return r;
 };
 async function rpc<T = any>(fn: string, args: Record<string, unknown>): Promise<T> {
@@ -78,6 +78,9 @@ const erroBanco = (e: unknown) => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   const rota = new URL(req.url).pathname.replace(/^.*\/api/, "") || "/";
+  if (rota === "/rotina" || rota === "/mapa/semana") {
+    try { return await rotaChave(req, rota); } catch (e) { console.error(rota, e); return erro("erro_interno", 500); }
+  }
   if (rota.startsWith("/apple/")) {
     try { return await rotaApple(req, rota); } catch (e) { console.error("apple", rota, e); return new Response(null, { status: 500 }); }
   }
@@ -97,6 +100,7 @@ Deno.serve(async (req) => {
         const r = await rpc<any>("cadastrar_cliente", { p_nome: b.nome, p_whatsapp: b.whatsapp, p_nascimento: b.nascimento });
         if (r.erro) return erro(r.erro);
         if (!r.novo) return erro("whatsapp_ja_cadastrado");
+        if (b.meta_ads === true) await rpc("marcar_meta_ads", { p_cliente: r.id, p_aceite: true });
         return json({ novo: true, ...(await logarCliente(r.id)) });
       }
       case "/entrar": {
@@ -231,6 +235,19 @@ Deno.serve(async (req) => {
               return json({ ok: true });
             case "/admin/mensagem":
               return json(await rpc("criar_mensagem", { p_segmento: String(b.segmento ?? ""), p_texto: String(b.texto ?? ""), p_agendada: b.agendada_para || null }));
+            case "/admin/mapa":
+              return json(await rpc("painel_mapa", {}));
+            case "/admin/mapa-config":
+              await rpc("salvar_mapa_config", { p: b.config ?? {} });
+              return json({ ok: true });
+            case "/admin/mapa-atualizar":
+              return json(await rpc("mapa_classificar", {}));
+            case "/admin/aviso-decidir": {
+              const r = await rpc<any>("decidir_aviso", { p_id: b.id, p_aprovar: !!b.aprovar, p_texto: b.texto ?? null });
+              if (r.erro) return erro(r.erro);
+              const enviados = b.aprovar ? await processarFila() : 0;
+              return json({ ok: true, enviados });
+            }
             case "/admin/senha":
               await rpc("definir_senha_admin", { p_senha: String(b.nova ?? "") });
               return json({ ok: true });
@@ -256,7 +273,7 @@ Deno.serve(async (req) => {
 // ---------- Carteira da Apple: download do cartão e serviço web que o iPhone chama ----------
 const PKPASS = { "Content-Type": "application/vnd.apple.pkpass", "Cache-Control": "no-store" };
 async function clientePorCodigo(codigo: string) {
-  const { data } = await sb.from("clientes").select("id,codigo,atualizado_em,excluido_em").eq("codigo", codigo).maybeSingle();
+  const { data } = await sb.from("clientes").select("id,codigo,atualizado_em,excluido_em,wallet_aviso,wallet_aviso_em").eq("codigo", codigo).maybeSingle();
   return data && !data.excluido_em ? data : null;
 }
 async function autorizado(req: Request, codigo: string) {
@@ -271,7 +288,7 @@ async function rotaApple(req: Request, rota: string): Promise<Response> {
     const c = await clientePorCodigo(codigo);
     if (!c || t !== (await appleToken(sb, codigo))) return new Response("Cartão não encontrado", { status: 404 });
     const e = await rpc<any>("estado_cliente", { p_cliente: c.id });
-    return new Response(await applePass(sb, e), { headers: { ...PKPASS, "Content-Disposition": `attachment; filename="CartaoSchmitt.pkpass"` } });
+    return new Response(await applePass(sb, e, avisoAtual(c)), { headers: { ...PKPASS, "Content-Disposition": `attachment; filename="CartaoSchmitt.pkpass"` } });
   }
   // GET /apple/atualizar-todos?k=chave  → manda todos os iPhones buscarem a versão nova do cartão
   if (p[1] === "atualizar-todos" && req.method === "GET") {
@@ -323,7 +340,72 @@ async function rotaApple(req: Request, rota: string): Promise<Response> {
     if (!(await autorizado(req, serial))) return new Response(null, { status: 401 });
     const c = await clientePorCodigo(serial); if (!c) return new Response(null, { status: 401 });
     const e = await rpc<any>("estado_cliente", { p_cliente: c.id });
-    return new Response(await applePass(sb, e), { headers: { ...PKPASS, "Last-Modified": new Date(c.atualizado_em).toUTCString() } });
+    return new Response(await applePass(sb, e, avisoAtual(c)), { headers: { ...PKPASS, "Last-Modified": new Date(c.atualizado_em).toUTCString() } });
   }
   return new Response(null, { status: 404 });
+}
+
+// Recado da Wallet fica no verso do cartão da Apple por 30 dias
+// deno-lint-ignore no-explicit-any
+function avisoAtual(c: any): string | undefined {
+  return c?.wallet_aviso && Date.now() - Date.parse(c.wallet_aviso_em) < 30 * 864e5 ? c.wallet_aviso : undefined;
+}
+
+// ---------- Mapa do cliente: fila de avisos na Wallet ----------
+// Só sai o que foi aprovado no painel (sumido) ou o pedido de avaliação quando ligado.
+async function processarFila(): Promise<number> {
+  const { data: fila } = await sb.from("wallet_avisos").select("id,cliente_id,texto")
+    .eq("status", "aprovado").lte("enviar_apos", new Date().toISOString()).order("enviar_apos").limit(50);
+  let n = 0;
+  for (const w of fila ?? []) {
+    try {
+      const { data: c } = await sb.from("clientes").select("id,google_em,apple_em,ativo").eq("id", w.cliente_id).single();
+      if (!c?.ativo || (!c.google_em && !c.apple_em)) {
+        await sb.from("wallet_avisos").update({ status: "sem_wallet", motivo: "cliente sem o cartão na carteira do celular" }).eq("id", w.id);
+        continue;
+      }
+      const agora = new Date().toISOString();
+      await sb.from("clientes").update({ wallet_aviso: w.texto, wallet_aviso_em: agora, atualizado_em: agora }).eq("id", c.id);
+      if (c.apple_em) await appleAvisarMudanca(sb, c.id);
+      if (c.google_em && googleAtivo()) await googleAtualizar(await rpc<any>("estado_cliente", { p_cliente: c.id }), w.texto);
+      await sb.from("wallet_avisos").update({ status: "enviado", enviado_em: agora }).eq("id", w.id);
+      n++;
+    } catch (err) {
+      console.error("aviso_wallet", w.id, err);
+      await sb.from("wallet_avisos").update({ status: "falhou", motivo: String((err as Error)?.message ?? err).slice(0, 200) }).eq("id", w.id);
+    }
+  }
+  return n;
+}
+
+// GET /rotina?k=…  (de hora em hora pelo agendador do banco) e GET /mapa/semana?k=…  (fechamento dos sócios)
+async function rotaChave(req: Request, rota: string): Promise<Response> {
+  if (req.method !== "GET") return erro("metodo_invalido", 405);
+  const k = new URL(req.url).searchParams.get("k") ?? "";
+  const nome = rota === "/rotina" ? "rotina" : "semana";
+  if (k.length < 40 || k !== (await appleToken(sb, nome))) return erro("chave_invalida", 401);
+  if (rota === "/mapa/semana") {
+    const s = await rpc<any>("mapa_semana", {});
+    return json({ ...s, texto: textoSemana(s) });
+  }
+  const hora = new Date(Date.now() - 3 * 3600e3).getUTCHours();
+  const { data: cfg } = await sb.from("config").select("mapa_rodou_em").single();
+  let mapa = null;
+  if (hora >= 5 && cfg?.mapa_rodou_em !== hojeSP()) mapa = await rpc("mapa_classificar", {});
+  const avaliacoes = await rpc<number>("mapa_avaliacoes", {});
+  const enviados = await processarFila();
+  return json({ ok: true, mapa, avaliacoes, enviados });
+}
+
+// deno-lint-ignore no-explicit-any
+function textoSemana(s: any): string {
+  const g = s.grupos ?? {};
+  const nomes = (l: string[]) => l.length ? l.slice(0, 8).map((x) => x.split(" ").slice(0, 2).join(" ")).join(", ") + (l.length > 8 ? ` e mais ${l.length - 8}` : "") : "";
+  const linhas = ["*Cartão Schmitt*", `VIP ${g.vip ?? 0}, frequentes ${g.frequente ?? 0}, ocasionais ${g.ocasional ?? 0}, novos ${g.novo ?? 0}, em risco ${g.risco ?? 0}, sumidos ${g.sumido ?? 0}`];
+  if (s.vip.length) linhas.push(`Viraram VIP (${s.vip.length}): ${nomes(s.vip)}`);
+  if (s.risco.length) linhas.push(`Entraram em risco (${s.risco.length}): ${nomes(s.risco)}`);
+  if (s.sumido.length) linhas.push(`Sumiram (${s.sumido.length}): ${nomes(s.sumido)}`);
+  if (!s.vip.length && !s.risco.length && !s.sumido.length) linhas.push("Sem mudanças de VIP, risco ou sumidos na semana.");
+  if (s.avisos_pendentes) linhas.push(`${s.avisos_pendentes} aviso${s.avisos_pendentes > 1 ? "s" : ""} de "sentimos sua falta" esperando aprovação no painel.`);
+  return linhas.join("\n");
 }
