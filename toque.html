@@ -70,6 +70,10 @@
     case "cartela_completa":
       tela({ cls: "ouro-fundo", icone: ESTRELA, titulo: "Cartela completa!",
         texto: `Seu próximo almoço é por nossa conta, ${nome}. Use de segunda a quinta até ${csData(c.premio && c.premio.vence_em)}.`, extras }); break;
+    case "cadastro_hoje":
+      tela({ icone: CS_ICONE_PRATO, titulo: "Bem-vindo ao Cartão Schmitt!",
+        texto: `Seus ${c.carimbos} carimbos de hoje já estão no cartão, ${nome}. No próximo almoço, encoste de novo.`,
+        mini: miniSelos(c, 0), extras }); break;
     case "ja_registrado_hoje": {
       const h = c.hoje || {};
       tela({ cls: "alerta-fundo", icone: CS_ICONE_PRATO, titulo: "Carimbo de hoje já registrado",
