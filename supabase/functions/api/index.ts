@@ -78,6 +78,9 @@ const erroBanco = (e: unknown) => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   const rota = new URL(req.url).pathname.replace(/^.*\/api/, "") || "/";
+  if (rota.startsWith("/restaurante/")) {
+    try { return await rotaRestaurante(req, rota); } catch (e) { console.error(rota, e); return erro("erro_interno", 500); }
+  }
   if (rota === "/rotina" || rota === "/mapa/semana") {
     try { return await rotaChave(req, rota); } catch (e) { console.error(rota, e); return erro("erro_interno", 500); }
   }
@@ -408,4 +411,50 @@ function textoSemana(s: any): string {
   if (!s.vip.length && !s.risco.length && !s.sumido.length) linhas.push("Sem mudanças de VIP, risco ou sumidos na semana.");
   if (s.avisos_pendentes) linhas.push(`${s.avisos_pendentes} aviso${s.avisos_pendentes > 1 ? "s" : ""} de "sentimos sua falta" esperando aprovação no painel.`);
   return linhas.join("\n");
+}
+
+// ---------- Sistema do restaurante (caixa do almoço) ----------
+// Chave no cabeçalho X-Chave. Busca cliente pelo nome para o almoço grátis, dá baixa no prêmio e conta o dia por caixa.
+const ATENDENTE_RESTAURANTE = "4b19a235-797d-4bee-a493-23ab34e86d70"; // atendente "Sistema do restaurante" (sem PIN utilizável)
+async function rotaRestaurante(req: Request, rota: string): Promise<Response> {
+  const k = req.headers.get("x-chave") ?? "";
+  if (k.length < 40 || k !== (await appleToken(sb, "restaurante"))) return erro("chave_invalida", 401);
+  const url = new URL(req.url);
+  if (rota === "/restaurante/buscar") {
+    const q = String(url.searchParams.get("q") ?? "").trim().replace(/[%_]/g, "");
+    if (q.length < 3) return json({ clientes: [] });
+    const { data } = await sb.from("clientes").select("id,codigo,nome,whatsapp,carimbos").eq("ativo", true).is("excluido_em", null)
+      .ilike("nome", `%${q.split(/\s+/).join("%")}%`).order("nome").limit(8);
+    const out = [];
+    for (const c of data ?? []) {
+      const e = await rpc<any>("estado_cliente", { p_cliente: c.id });
+      out.push({ id: c.id, codigo: c.codigo, nome: c.nome, final: String(c.whatsapp ?? "").slice(-4), carimbos: c.carimbos, meta: e.meta,
+        premio: e.premio ? { vence_em: e.premio.vence_em, pode_usar_hoje: e.premio.pode_usar_hoje, valor: e.premio.valor } : null,
+        usou_hoje: !!(e.hoje && e.hoje.tipo && e.hoje.tipo !== "carimbo") });
+    }
+    return json({ clientes: out });
+  }
+  if (rota === "/restaurante/usar" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    const caixa = ["CX1", "CX2"].includes(b.caixa) ? b.caixa : "CX1";
+    const r = await rpc<any>("entregar_premio", { p_cliente: b.cliente_id, p_caixa: caixa, p_atendente: ATENDENTE_RESTAURANTE, p_via: "MANUAL" });
+    sincronizar(b.cliente_id, r.status);
+    return json(r);
+  }
+  if (rota === "/restaurante/dia") {
+    const dia = dataOk(url.searchParams.get("data")) ? url.searchParams.get("data")! : hojeSP();
+    const { data: vs } = await sb.from("visitas").select("caixa_id,tipo,qtd").eq("dia", dia);
+    const caixas: Record<string, { carimbos: number; cadastros: number; premios: number; aniversarios: number }> = {};
+    for (const v of vs ?? []) {
+      const c = (caixas[v.caixa_id || "?"] ??= { carimbos: 0, cadastros: 0, premios: 0, aniversarios: 0 });
+      if (v.tipo === "carimbo") { if (v.qtd > 0) c.carimbos++; else c.cadastros++; }
+      else if (/premio/.test(v.tipo)) c.premios++;
+      else if (/aniv/.test(v.tipo)) c.aniversarios++;
+    }
+    const ini = new Date(dia + "T03:00:00Z").toISOString(), fim = new Date(Date.parse(dia + "T03:00:00Z") + 864e5).toISOString();
+    const { count: cad } = await sb.from("clientes").select("id", { count: "exact", head: true }).gte("criado_em", ini).lt("criado_em", fim);
+    const { count: tot } = await sb.from("clientes").select("id", { count: "exact", head: true }).eq("ativo", true).is("excluido_em", null);
+    return json({ data: dia, caixas, cadastros_dia: cad ?? 0, clientes_total: tot ?? 0 });
+  }
+  return erro("rota_inexistente", 404);
 }
