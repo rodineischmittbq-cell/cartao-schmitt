@@ -107,7 +107,7 @@ footer.rod a{color:inherit}
 @keyframes gira{to{transform:rotate(360deg)}}
 
 /* Tela do carimbo / prêmio */
-.festa{min-height:100vh;color:#fff;display:grid;grid-template-rows:1fr auto;padding:calc(36px + env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto}
+.festa{min-height:100vh;min-height:100dvh;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:32px;padding:calc(36px + env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto}
 .festa .centro{display:grid;justify-items:center;align-content:center;gap:12px;text-align:center}
 .festa .logo-p{width:84px;height:auto;margin-bottom:18px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.25))}
 .carimbo{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe7ec);color:var(--azul-fundo);display:grid;place-items:center;box-shadow:0 0 0 12px rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.35);font-family:var(--f-marca);font-size:3rem}
@@ -120,7 +120,7 @@ footer.rod a{color:inherit}
 .mini-selos i{aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.18)}
 .mini-selos i.on{background:#fff}
 .mini-selos i.novo{background:#fff;box-shadow:0 0 0 3px rgba(232,163,61,.85)}
-.festa .acoes{display:grid;gap:10px}
+.festa .acoes{display:grid;gap:10px;width:100%;max-width:340px;margin:0 auto}
 .ouro-fundo{background:
   repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1.5px,transparent 1.5px 5px),
   linear-gradient(160deg,#f0b552,#b8721a 80%)}
