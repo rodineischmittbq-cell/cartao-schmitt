@@ -41,6 +41,12 @@
   .numero span{color:var(--cinza);font-size:.88rem}
   .numero.destaque{background:linear-gradient(160deg,var(--azul),var(--azul-fundo));color:#fff;border:0}
   .numero.destaque span{color:rgba(255,255,255,.85)}
+  button.numero{font:inherit;text-align:left;cursor:pointer;color:inherit;transition:border-color .15s,box-shadow .15s}
+  button.numero:hover{border-color:var(--azul);box-shadow:0 2px 10px rgba(11,127,174,.12)}
+  button.numero:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+  button.numero[aria-pressed="true"]{border-color:var(--azul);box-shadow:inset 0 0 0 2px var(--azul)}
+  button.numero.destaque[aria-pressed="true"]{box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
+  .numero .ver{font-size:.78rem;opacity:.75;margin-top:4px}
   .duas{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
   @media (max-width:900px){.duas{grid-template-columns:1fr}}
   .grafico{overflow-x:auto}
@@ -112,7 +118,7 @@
   const app = document.getElementById("app");
   const KEY = "cs_painel";
   let sessao = csStore.get(KEY);
-  let aba = "geral", periodo = 30, listaTipo = "recentes", config = null;
+  let aba = "geral", periodo = 30, listaTipo = "recentes", config = null; let detTipo = null;
   const SITE = location.origin + location.pathname.replace(/[^/]*$/, "");
   const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const SEG = { todos: "Todos os clientes", quase: "Quase no prêmio", sumidos: "Sumidos", com_premio: "Com prêmio a usar" };
@@ -197,15 +203,17 @@
     <div class="linha entre"><div class="chips" id="per">${[7, 30, 90].map((p) => `<button aria-pressed="${p === periodo}" data-p="${p}">Últimos ${p} dias</button>`).join("")}</div>
       <span class="muted small">${dataBR(r.de)} a ${dataBR(r.ate)}</span></div>
     <div class="numeros">
-      <div class="numero destaque"><b>${s.clientes}</b><span>clientes com cartão · ${s.novos} novos no período</span></div>
-      <div class="numero"><b>${s.voltaram}</b><span>voltaram 2 vezes ou mais</span></div>
-      <div class="numero"><b>${s.carimbos}</b><span>carimbos no período</span></div>
-      <div class="numero"><b>${s.premios_a_usar}</b><span>prêmios ainda a usar</span></div>
-      <div class="numero"><b>${s.premios_gerados}</b><span>cartelas completadas</span></div>
-      <div class="numero"><b>${s.premios_entregues}</b><span>almoços grátis entregues</span></div>
-      <div class="numero"><b>${s.aniversarios}</b><span>aniversários · ${s.acompanhantes} acompanhantes pagantes</span></div>
-      <div class="numero"><b>${csMoeda(s.valor_beneficios)}</b><span>em almoços grátis no período</span></div>
+      ${[["clientes", "destaque", s.clientes, `clientes com cartão · ${s.novos} novos no período`],
+        ["voltaram", "", s.voltaram, "voltaram 2 vezes ou mais"],
+        ["carimbos", "", s.carimbos, "carimbos no período"],
+        ["a_usar", "", s.premios_a_usar, "prêmios ainda a usar"],
+        ["cartelas", "", s.premios_gerados, "cartelas completadas"],
+        ["entregues", "", s.premios_entregues, "almoços grátis entregues"],
+        ["aniversarios", "", s.aniversarios, `aniversários · ${s.acompanhantes} acompanhantes pagantes`],
+        ["valor", "", csMoeda(s.valor_beneficios), "em almoços grátis no período"]]
+        .map(([k, cls, n, t]) => `<button type="button" class="numero ${cls}" data-det="${k}" aria-pressed="${detTipo === k}"><b>${n}</b><span>${t}</span><span class="ver">Ver lista</span></button>`).join("")}
     </div>
+    <section class="bloco" id="det" hidden></section>
     <div class="duas">
       <section class="bloco"><div class="linha entre"><h2>Visitas por dia</h2>
         <div class="legenda"><span><i style="background:#0b7fae"></i>Caixa 1</span><span><i style="background:#8cc9e3"></i>Caixa 2</span></div></div>
@@ -213,7 +221,41 @@
       <section class="bloco" id="conf"></section>
     </div>`;
     document.querySelectorAll("#per button").forEach((b) => b.onclick = () => { periodo = +b.dataset.p; mostrar(); });
+    document.querySelectorAll("[data-det]").forEach((b) => b.onclick = () => { detTipo = detTipo === b.dataset.det ? null : b.dataset.det; marcarDet(); detalhe(r.de, r.ate); });
+    if (detTipo) detalhe(r.de, r.ate);
     conferencia(hoje());
+  }
+
+  // ---------- Lista de cada número (toque no quadro) ----------
+  const DET_TIT = { clientes: "Clientes com cartão", voltaram: "Voltaram 2 vezes ou mais", carimbos: "Carimbos no período", a_usar: "Prêmios ainda a usar",
+    cartelas: "Cartelas completadas no período", entregues: "Almoços grátis entregues", aniversarios: "Aniversários no período", valor: "Almoços grátis no período (valor)" };
+  const cxNome = (c) => c === "CX2" ? "Caixa 2" : c === "CX1" ? "Caixa 1" : "—";
+  const quando = (q) => q ? `${dataBR(q.slice(0, 10))}${q.length > 10 ? " " + q.slice(11, 16) : ""}` : "—";
+  function marcarDet() { document.querySelectorAll("[data-det]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.det === detTipo)); }
+  async function detalhe(de, ate) {
+    const el = document.getElementById("det"); if (!el) return;
+    if (!detTipo) { el.hidden = true; el.innerHTML = ""; return; }
+    const tipo = detTipo;
+    el.hidden = false;
+    el.innerHTML = `<div class="linha entre"><h2>${DET_TIT[tipo]}</h2><button class="btn sm" type="button" id="detFechar">Fechar</button></div><div class="spinner escuro"></div>`;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    let l = [];
+    try { l = (await api("lista", { tipo: `det:${tipo}:${de}:${ate}` })).lista || []; } catch (e) { if (e.message === "sessao") return; }
+    if (tipo !== detTipo) return;
+    const cli = (x) => `<b>${csEsc(x.nome)}</b><br><span class="muted small">${csEsc(x.codigo)} · ${fone(x.whatsapp)}</span>`;
+    let cab, lin;
+    if (tipo === "clientes") { cab = ["Cliente", "Cadastro", "Carimbos", "Wallet", ""]; lin = (x) => [cli(x), quando(x.quando) + (x.novo ? ' <span class="tag azul">Novo</span>' : ""), x.carimbos, x.wallet ? "Sim" : "—", zap(x.whatsapp)]; }
+    else if (tipo === "voltaram") { cab = ["Cliente", "Visitas", "Última visita", "Carimbos", ""]; lin = (x) => [cli(x), x.visitas, dataBR(x.ultima), x.carimbos, zap(x.whatsapp)]; }
+    else if (tipo === "a_usar" || tipo === "cartelas") { cab = ["Cliente", "Completou em", "Vale até", "Situação", ""]; lin = (x) => [cli(x), dataBR(x.ganho_em), dataBR(x.vence_em), x.usado ? '<span class="tag verde">Usado</span>' : '<span class="tag ouro">A usar</span>', zap(x.whatsapp)]; }
+    else { cab = ["Quando", "Cliente", "Caixa", tipo === "carimbos" ? "Carimbos" : "Valor", "Liberado por"];
+      lin = (x) => [quando(x.quando), cli(x), cxNome(x.caixa), tipo === "carimbos" ? `+${x.qtd}` : csMoeda(x.valor || 0) + (x.tipo === "aniversario" ? ` <span class="tag verde">Aniv. +${x.acompanhantes}</span>` : ""), csEsc(x.atendente || "—")]; }
+    const numCol = (i) => (tipo === "clientes" && i === 2) || (tipo === "voltaram" && (i === 1 || i === 3)) || (!["clientes", "voltaram", "a_usar", "cartelas"].includes(tipo) && i === 3);
+    el.innerHTML = `<div class="linha entre"><div><h2>${DET_TIT[tipo]}</h2><p class="sub" style="margin-top:2px">${l.length} ${l.length === 1 ? "registro" : "registros"}${["clientes", "voltaram", "a_usar"].includes(tipo) ? "" : ` · ${dataBR(de)} a ${dataBR(ate)}`}</p></div>
+        <button class="btn sm" type="button" id="detFechar">Fechar</button></div>
+      ${l.length ? `<div class="tabela"><table><thead><tr>${cab.map((h, i) => `<th${numCol(i) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead>
+        <tbody>${l.map((x) => `<tr>${lin(x).map((v, i) => `<td${numCol(i) ? ' class="num"' : ""}>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+      : `<p class="vazio">Nada nesta lista no período.</p>`}`;
+    document.getElementById("detFechar").onclick = () => { detTipo = null; marcarDet(); detalhe(de, ate); };
   }
 
   function grafico(dias) {
