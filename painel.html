@@ -34,19 +34,67 @@
   .bloco .sub{color:var(--cinza);font-size:.9rem;margin-top:-8px}
   .linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .linha.entre{justify-content:space-between}
-  .numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  @media (max-width:820px){.numeros{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .numero{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:14px 16px;display:grid;gap:2px}
-  .numero b{font-family:var(--f-marca);font-weight:400;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
-  .numero span{color:var(--cinza);font-size:.88rem}
-  .numero.destaque{background:linear-gradient(160deg,var(--azul),var(--azul-fundo));color:#fff;border:0}
-  .numero.destaque span{color:rgba(255,255,255,.85)}
-  button.numero{font:inherit;text-align:left;cursor:pointer;color:inherit;transition:border-color .15s,box-shadow .15s}
-  button.numero:hover{border-color:var(--azul);box-shadow:0 2px 10px rgba(11,127,174,.12)}
-  button.numero:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
-  button.numero[aria-pressed="true"]{border-color:var(--azul);box-shadow:inset 0 0 0 2px var(--azul)}
-  button.numero.destaque[aria-pressed="true"]{box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
-  .numero .ver{font-size:.78rem;opacity:.75;margin-top:4px}
+  [hidden]{display:none!important}
+  .h3{font-family:var(--f-marca);font-weight:400;font-size:1.1rem}
+  /* Hoje: texto direto na página, sem cartão */
+  .hoje{display:grid;gap:10px;padding:4px 2px 2px}
+  .hoje-dia{color:var(--cinza);font-weight:600;font-size:.92rem}
+  .hoje-frase{font-family:var(--f-marca);font-weight:400;font-size:clamp(1.7rem,6vw,2.5rem);line-height:1.1;color:var(--azul-fundo);text-wrap:balance}
+  .hoje-fatos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:620px}
+  .hoje-fatos button{font:inherit;color:var(--tinta);background:#fff;border:1px solid var(--linha);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;display:block;font-size:.88rem;line-height:1.25;min-width:0}
+  .hoje-fatos button b{display:block;font-family:var(--f-marca);font-weight:400;font-size:1.7rem;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--azul-fundo)}
+  .link-claro{font:inherit;color:#fff;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  .hoje-fatos button span{display:block;color:var(--cinza);font-size:.76rem;margin-top:2px}
+  .hoje-fatos button[aria-pressed="true"]{border-color:var(--azul);box-shadow:inset 0 0 0 1.5px var(--azul)}
+  /* Cartela: igual ao cartão da Wallet */
+  .cartela-p{border-radius:20px;color:#fff;padding:20px 18px 18px;display:grid;gap:16px;
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),linear-gradient(155deg,#0b7fae 0%,#0a5f86 45%,#083b55 100%);
+    box-shadow:0 14px 30px rgba(6,42,61,.22)}
+  .cartela-cab h2{font-family:var(--f-marca);font-weight:400;font-size:1.4rem;line-height:1.15}
+  .cartela-cab p{color:rgba(255,255,255,.78);font-size:.88rem;margin-top:4px}
+  .cartela-grade{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 8px;max-width:560px}
+  .slot{font:inherit;color:#fff;background:none;border:0;padding:0;cursor:pointer;display:grid;justify-items:center;gap:5px}
+  .slot .disco{width:min(100%,62px);aspect-ratio:1;border-radius:50%;border:2px dashed rgba(255,255,255,.5);display:grid;place-items:center;
+    font-family:var(--f-marca);font-size:1.35rem;font-variant-numeric:tabular-nums;transition:transform .15s}
+  .slot.cheio .disco{border:0;background:#fff;color:var(--azul-fundo);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+  .slot .rot{font-size:.74rem;color:rgba(255,255,255,.75);font-weight:600}
+  .slot.premio .disco{border:2.5px solid var(--ouro);color:var(--ouro)}
+  .slot.premio .disco svg{width:46%;height:46%}
+  .slot.premio.cheio .disco{background:var(--ouro);color:#3d2700}
+  .slot[aria-pressed="true"] .disco{outline:3px solid #fff;outline-offset:3px}
+  .slot:focus-visible{outline:none}.slot:focus-visible .disco{outline:3px solid #ffd37a;outline-offset:3px}
+  @media (hover:hover){.slot:hover .disco{transform:scale(1.06)}}
+  /* Jornada */
+  .jornada{display:grid;gap:4px}
+  .passo{font:inherit;color:inherit;background:none;border:0;border-radius:12px;padding:10px 8px;cursor:pointer;text-align:left;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:end}
+  .passo:hover{background:#f3f7f9}
+  .passo[aria-pressed="true"]{background:#e7f3f9}
+  .passo-txt b{font-weight:700;display:block}
+  .passo-txt small{color:var(--cinza);font-size:.8rem}
+  .passo-num{font-family:var(--f-marca);font-size:1.6rem;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+  .passo-num small{display:block;font-family:var(--f-texto);font-size:.75rem;color:var(--cinza);margin-top:2px}
+  .trilho{grid-column:1/-1;height:8px;border-radius:99px;background:#e6eef2;overflow:hidden}
+  .trilho i{display:block;height:100%;border-radius:99px;background:var(--azul)}
+  .passo.ouro .trilho i{background:var(--ouro)}
+  /* Período: livro-caixa, linhas finas */
+  .livro{display:grid;border-top:1px solid var(--linha)}
+  .livro button{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #e9f0f3;padding:12px 4px;display:flex;justify-content:space-between;gap:12px;cursor:pointer;text-align:left}
+  .livro button:hover{background:#f6f9fa}
+  .livro button[aria-pressed="true"]{background:#e7f3f9}
+  .livro b{font-variant-numeric:tabular-nums;font-weight:800}
+  /* Lista de pessoas */
+  .pessoas{list-style:none;margin:0;padding:0;display:grid}
+  .pessoas li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid #edf2f5}
+  .pessoas li:last-child{border-bottom:0}
+  .li-txt{display:grid;gap:1px;min-width:0}
+  .li-txt b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .li-txt span{color:var(--cinza);font-size:.82rem}
+  .li-dir{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+  .li-dir small{display:block;font-weight:500;font-size:.72rem;color:var(--cinza)}
+  .zap{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#1f8a5b;background:#e0f3ea}
+  .zap svg{width:20px;height:20px}
+  @media (prefers-reduced-motion:reduce){.slot .disco{transition:none}}
   .duas{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
   @media (max-width:900px){.duas{grid-template-columns:1fr}}
   .grafico{overflow-x:auto}
@@ -195,66 +243,123 @@
   }
 
   // ---------- Visão geral ----------
+  // Ordem pensada para o dono: o que aconteceu hoje, onde os clientes estão na cartela, a jornada até o almoço grátis, e o período.
+  const DIAS_SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const pct = (n, t) => t ? Math.round(100 * n / t) + "%" : "—";
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   async function abaGeral(c) {
     const ate = hoje(); const d0 = new Date(ate); d0.setDate(d0.getDate() - (periodo - 1));
-    const r = await api("resumo", { de: d0.toISOString().slice(0, 10), ate });
-    const s = r.resumo;
+    const [r, vv] = await Promise.all([api("resumo", { de: d0.toISOString().slice(0, 10), ate }), api("lista", { tipo: "det:visao" })]);
+    const s = r.resumo, v = vv.lista, h = v.hoje, f = v.funil, meta = v.meta || 12;
+    const dh = new Date(ate + "T12:00");
+    const frase = h.cadastros ? `${plural(h.cadastros, "pessoa fez", "pessoas fizeram")} o cartão hoje.`
+      : h.carimbos ? `${plural(h.carimbos, "carimbo dado", "carimbos dados")} hoje.` : "Ainda sem movimento hoje.";
+    const passos = [
+      ["clientes", "Fizeram o cartão", f.cadastrados, ""],
+      ["wallet", "Salvaram na Wallet", f.wallet, "recebem os avisos no celular"],
+      ["voltaram", "Voltaram para almoçar", f.voltaram, "2 visitas ou mais"],
+      ["metade", "Passaram da metade", f.metade, `${meta / 2} carimbos ou mais`],
+      ["ganharam", "Ganharam almoço grátis", f.ganharam, "completaram a cartela"],
+      ["usaram", "Usaram o almoço grátis", f.usaram, ""]];
+    const topo = Math.max(1, f.cadastrados);
+    const slots = v.cartela.map((n, k) => ({ k, n })).filter((x) => x.k > 0), semCarimbo = v.cartela[0] || 0;
     c.innerHTML = `
-    <div class="linha entre"><div class="chips" id="per">${[7, 30, 90].map((p) => `<button aria-pressed="${p === periodo}" data-p="${p}">Últimos ${p} dias</button>`).join("")}</div>
-      <span class="muted small">${dataBR(r.de)} a ${dataBR(r.ate)}</span></div>
-    <div class="numeros">
-      ${[["clientes", "destaque", s.clientes, `clientes com cartão · ${s.novos} novos no período`],
-        ["voltaram", "", s.voltaram, "voltaram 2 vezes ou mais"],
-        ["carimbos", "", s.carimbos, "carimbos no período"],
-        ["a_usar", "", s.premios_a_usar, "prêmios ainda a usar"],
-        ["cartelas", "", s.premios_gerados, "cartelas completadas"],
-        ["entregues", "", s.premios_entregues, "almoços grátis entregues"],
-        ["aniversarios", "", s.aniversarios, `aniversários · ${s.acompanhantes} acompanhantes pagantes`],
-        ["valor", "", csMoeda(s.valor_beneficios), "em almoços grátis no período"]]
-        .map(([k, cls, n, t]) => `<button type="button" class="numero ${cls}" data-det="${k}" aria-pressed="${detTipo === k}"><b>${n}</b><span>${t}</span><span class="ver">Ver lista</span></button>`).join("")}
-    </div>
+    <section class="hoje" aria-label="Hoje">
+      <p class="hoje-dia">Hoje · ${DIAS_SEM[dh.getDay()]}, ${dh.getDate()} de ${MESES[dh.getMonth()]}</p>
+      <h2 class="hoje-frase">${frase}</h2>
+      <div class="hoje-fatos">
+        <button type="button" data-det="carimbos_hoje"><b>${h.carimbos}</b> ${h.carimbos === 1 ? "carimbo" : "carimbos"} no caixa<span>Caixa 1: ${h.cx1} · Caixa 2: ${h.cx2}</span></button>
+        <button type="button" data-det="cadastros_hoje"><b>${h.cadastros}</b> ${h.cadastros === 1 ? "cadastro novo" : "cadastros novos"}<span>ganharam ${h.cadastros === 1 ? "os 2 carimbos" : "2 carimbos cada"}</span></button>
+        <button type="button" data-det="premios_hoje"><b>${h.premios}</b> ${h.premios === 1 ? "almoço grátis" : "almoços grátis"}<span>prêmios e aniversários</span></button>
+      </div>
+    </section>
+
+    <section class="cartela-p" aria-labelledby="tCart">
+      <div class="cartela-cab"><h2 id="tCart">Onde cada cliente está na cartela</h2>
+        <p>${plural(f.cadastrados, "cartão", "cartões")}${semCarimbo ? ` · <button type="button" class="link-claro" data-det="nivel0">${semCarimbo} ainda sem carimbo</button>` : ""}. Toque num carimbo para ver quem está nele.</p></div>
+      <div class="cartela-grade">
+        ${slots.map(({ k, n }) => `<button type="button" class="slot${n ? " cheio" : ""}" data-det="nivel${k}" aria-label="${plural(n, "cliente", "clientes")} com ${plural(k, "carimbo", "carimbos")}">
+          <span class="disco">${n || ""}</span><span class="rot">${k}</span></button>`).join("")}
+        <button type="button" class="slot premio${v.a_usar ? " cheio" : ""}" data-det="a_usar" aria-label="${plural(v.a_usar, "prêmio", "prêmios")} a usar">
+          <span class="disco">${v.a_usar ? v.a_usar : `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.8 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`}</span><span class="rot">prêmio</span></button>
+      </div>
+    </section>
+
+    <section class="bloco" aria-labelledby="tJor">
+      <div><h2 id="tJor">A jornada até o almoço grátis</h2><p class="sub" style="margin-top:2px">Desde o começo do programa. A porcentagem é sobre quem fez o cartão.</p></div>
+      <div class="jornada">
+        ${passos.map(([k, l, n, nota], i) => `<button type="button" class="passo${i >= 4 ? " ouro" : ""}" data-det="${k}">
+          <span class="passo-txt"><b>${l}</b>${nota ? `<small>${nota}</small>` : ""}</span>
+          <span class="passo-num">${n}<small>${i ? pct(n, f.cadastrados) : ""}</small></span>
+          <span class="trilho"><i style="width:${Math.max(n ? 2 : 0, 100 * n / topo)}%"></i></span></button>`).join("")}
+      </div>
+    </section>
+
     <section class="bloco" id="det" hidden></section>
-    <div class="duas">
-      <section class="bloco"><div class="linha entre"><h2>Visitas por dia</h2>
+
+    <section class="bloco" aria-labelledby="tPer">
+      <div class="linha entre"><h2 id="tPer">No período</h2>
+        <div class="chips" id="per">${[7, 30, 90].map((p) => `<button aria-pressed="${p === periodo}" data-p="${p}">${p} dias</button>`).join("")}</div></div>
+      <p class="sub">${dataBR(r.de)} a ${dataBR(r.ate)}</p>
+      <div class="livro">
+        ${[["carimbos", "Carimbos dados no caixa", s.carimbos], ["clientes", "Cartões novos", s.novos], ["cartelas", "Cartelas completadas", s.premios_gerados],
+           ["entregues", "Almoços grátis entregues", s.premios_entregues], ["aniversarios", `Aniversários (${plural(s.acompanhantes, "acompanhante pagante", "acompanhantes pagantes")})`, s.aniversarios],
+           ["valor", "Valor dos almoços grátis", csMoeda(s.valor_beneficios)]]
+          .map(([k, l, n]) => `<button type="button" data-det="${k}"><span>${l}</span><b>${n}</b></button>`).join("")}
+      </div>
+      <div class="linha entre" style="margin-top:6px"><h3 class="h3">Visitas por dia</h3>
         <div class="legenda"><span><i style="background:#0b7fae"></i>Caixa 1</span><span><i style="background:#8cc9e3"></i>Caixa 2</span></div></div>
-        <div class="grafico">${grafico(s.por_dia)}</div></section>
-      <section class="bloco" id="conf"></section>
-    </div>`;
+      <div class="grafico">${grafico(s.por_dia)}</div>
+    </section>
+    <section class="bloco" id="conf"></section>`;
     document.querySelectorAll("#per button").forEach((b) => b.onclick = () => { periodo = +b.dataset.p; mostrar(); });
     document.querySelectorAll("[data-det]").forEach((b) => b.onclick = () => { detTipo = detTipo === b.dataset.det ? null : b.dataset.det; marcarDet(); detalhe(r.de, r.ate); });
+    marcarDet();
     if (detTipo) detalhe(r.de, r.ate);
     conferencia(hoje());
   }
 
-  // ---------- Lista de cada número (toque no quadro) ----------
-  const DET_TIT = { clientes: "Clientes com cartão", voltaram: "Voltaram 2 vezes ou mais", carimbos: "Carimbos no período", a_usar: "Prêmios ainda a usar",
-    cartelas: "Cartelas completadas no período", entregues: "Almoços grátis entregues", aniversarios: "Aniversários no período", valor: "Almoços grátis no período (valor)" };
-  const cxNome = (c) => c === "CX2" ? "Caixa 2" : c === "CX1" ? "Caixa 1" : "—";
-  const quando = (q) => q ? `${dataBR(q.slice(0, 10))}${q.length > 10 ? " " + q.slice(11, 16) : ""}` : "—";
+  // ---------- Lista de quem está em cada número (toque) ----------
+  const DET_TIT = { clientes: "Fizeram o cartão", voltaram: "Voltaram para almoçar", carimbos: "Carimbos no período", a_usar: "Prêmios ainda a usar",
+    cartelas: "Cartelas completadas no período", entregues: "Almoços grátis entregues", aniversarios: "Aniversários no período", valor: "Almoços grátis no período",
+    wallet: "Salvaram o cartão na Wallet", metade: "Passaram da metade da cartela", ganharam: "Ganharam almoço grátis", usaram: "Usaram o almoço grátis",
+    carimbos_hoje: "Carimbos de hoje", cadastros_hoje: "Cadastros de hoje", premios_hoje: "Almoços grátis de hoje" };
+  const cxNome = (c) => c === "CX2" ? "Caixa 2" : c === "CX1" ? "Caixa 1" : "";
+  const quando = (q) => q ? `${dataBR(q.slice(0, 10)).slice(0, 5)}${q.length > 10 ? " " + q.slice(11, 16) : ""}` : "—";
+  const zapIco = (w) => `<a class="zap" href="https://wa.me/${csEsc(w)}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg></a>`;
   function marcarDet() { document.querySelectorAll("[data-det]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.det === detTipo)); }
   async function detalhe(de, ate) {
     const el = document.getElementById("det"); if (!el) return;
     if (!detTipo) { el.hidden = true; el.innerHTML = ""; return; }
-    const tipo = detTipo;
+    const tipo = detTipo, nivel = /^nivel(\d+)$/.exec(tipo), dHoje = hoje();
+    const tit = nivel ? (+nivel[1] === 0 ? "Ainda sem carimbo" : `Com ${plural(+nivel[1], "carimbo", "carimbos")}`) : DET_TIT[tipo];
     el.hidden = false;
-    el.innerHTML = `<div class="linha entre"><h2>${DET_TIT[tipo]}</h2><button class="btn sm" type="button" id="detFechar">Fechar</button></div><div class="spinner escuro"></div>`;
+    el.innerHTML = `<div class="linha entre"><h2>${tit}</h2><button class="btn sm" type="button" id="detFechar">Fechar</button></div><div class="spinner escuro"></div>`;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
+    // os de "hoje" usam as mesmas listas do período, só com o dia de hoje
+    const base = { carimbos_hoje: "carimbos", cadastros_hoje: "clientes", premios_hoje: "valor" }[tipo] || tipo;
+    const [a, b] = base !== tipo ? [dHoje, dHoje] : [de, ate];
     let l = [];
-    try { l = (await api("lista", { tipo: `det:${tipo}:${de}:${ate}` })).lista || []; } catch (e) { if (e.message === "sessao") return; }
+    try { l = (await api("lista", { tipo: `det:${base}:${a}:${b}` })).lista || []; } catch (e) { if (e.message === "sessao") return; }
     if (tipo !== detTipo) return;
-    const cli = (x) => `<b>${csEsc(x.nome)}</b><br><span class="muted small">${csEsc(x.codigo)} · ${fone(x.whatsapp)}</span>`;
-    let cab, lin;
-    if (tipo === "clientes") { cab = ["Cliente", "Cadastro", "Carimbos", "Wallet", ""]; lin = (x) => [cli(x), quando(x.quando) + (x.novo ? ' <span class="tag azul">Novo</span>' : ""), x.carimbos, x.wallet ? "Sim" : "—", zap(x.whatsapp)]; }
-    else if (tipo === "voltaram") { cab = ["Cliente", "Visitas", "Última visita", "Carimbos", ""]; lin = (x) => [cli(x), x.visitas, dataBR(x.ultima), x.carimbos, zap(x.whatsapp)]; }
-    else if (tipo === "a_usar" || tipo === "cartelas") { cab = ["Cliente", "Completou em", "Vale até", "Situação", ""]; lin = (x) => [cli(x), dataBR(x.ganho_em), dataBR(x.vence_em), x.usado ? '<span class="tag verde">Usado</span>' : '<span class="tag ouro">A usar</span>', zap(x.whatsapp)]; }
-    else { cab = ["Quando", "Cliente", "Caixa", tipo === "carimbos" ? "Carimbos" : "Valor", "Liberado por"];
-      lin = (x) => [quando(x.quando), cli(x), cxNome(x.caixa), tipo === "carimbos" ? `+${x.qtd}` : csMoeda(x.valor || 0) + (x.tipo === "aniversario" ? ` <span class="tag verde">Aniv. +${x.acompanhantes}</span>` : ""), csEsc(x.atendente || "—")]; }
-    const numCol = (i) => (tipo === "clientes" && i === 2) || (tipo === "voltaram" && (i === 1 || i === 3)) || (!["clientes", "voltaram", "a_usar", "cartelas"].includes(tipo) && i === 3);
-    el.innerHTML = `<div class="linha entre"><div><h2>${DET_TIT[tipo]}</h2><p class="sub" style="margin-top:2px">${l.length} ${l.length === 1 ? "registro" : "registros"}${["clientes", "voltaram", "a_usar"].includes(tipo) ? "" : ` · ${dataBR(de)} a ${dataBR(ate)}`}</p></div>
+    if (tipo === "cadastros_hoje") l = l.filter((x) => x.quando && x.quando.slice(0, 10) === dHoje);
+    // cada linha: nome, uma linha de detalhe, o valor à direita
+    const lin = (x) => {
+      const sub = [csEsc(x.codigo), fone(x.whatsapp)];
+      let dir = "";
+      if (nivel || ["wallet", "metade", "ganharam", "usaram"].includes(tipo)) { sub.push("última visita " + dataBR(x.ultima).slice(0, 5)); if (!x.wallet) sub.push("sem Wallet"); dir = `${x.carimbos}<small>carimbos</small>`; }
+      else if (tipo === "clientes" || tipo === "cadastros_hoje") { sub.push("cadastro " + quando(x.quando)); if (!x.wallet) sub.push("sem Wallet"); dir = `${x.carimbos}<small>carimbos</small>`; }
+      else if (tipo === "voltaram") { sub.push("última " + dataBR(x.ultima).slice(0, 5)); dir = `${x.visitas}<small>visitas</small>`; }
+      else if (tipo === "a_usar" || tipo === "cartelas") { sub.push("completou " + dataBR(x.ganho_em).slice(0, 5)); dir = x.usado ? `<span class="tag verde">Usado</span>` : `<span class="tag ouro">Vale até ${dataBR(x.vence_em).slice(0, 5)}</span>`; }
+      else { sub.unshift(quando(x.quando) + (cxNome(x.caixa) ? " · " + cxNome(x.caixa) : "")); if (x.atendente) sub.push("por " + csEsc(x.atendente));
+        dir = base === "carimbos" ? `+${x.qtd}<small>${x.qtd > 1 ? "dobro" : "carimbo"}</small>` : `${csMoeda(x.valor || 0)}<small>${x.tipo === "aniversario" ? "aniversário +" + x.acompanhantes : "prêmio"}</small>`; }
+      return `<li><div class="li-txt"><b>${csEsc(x.nome)}</b><span>${sub.filter(Boolean).join(" · ")}</span></div><div class="li-dir">${dir}</div>${zapIco(x.whatsapp)}</li>`;
+    };
+    const periodoTxt = ["carimbos", "cartelas", "entregues", "aniversarios", "valor"].includes(tipo) ? ` · ${dataBR(de)} a ${dataBR(ate)}` : "";
+    el.innerHTML = `<div class="linha entre"><div><h2>${tit}</h2><p class="sub" style="margin-top:2px">${plural(l.length, "pessoa", "pessoas").replace(/pessoas?$/, (m) => ["carimbos", "carimbos_hoje", "entregues", "aniversarios", "valor", "premios_hoje"].includes(tipo) ? (l.length === 1 ? "registro" : "registros") : m)}${periodoTxt}</p></div>
         <button class="btn sm" type="button" id="detFechar">Fechar</button></div>
-      ${l.length ? `<div class="tabela"><table><thead><tr>${cab.map((h, i) => `<th${numCol(i) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead>
-        <tbody>${l.map((x) => `<tr>${lin(x).map((v, i) => `<td${numCol(i) ? ' class="num"' : ""}>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
-      : `<p class="vazio">Nada nesta lista no período.</p>`}`;
+      ${l.length ? `<ul class="pessoas">${l.map(lin).join("")}</ul>` : `<p class="vazio">Ninguém aqui por enquanto.</p>`}`;
     document.getElementById("detFechar").onclick = () => { detTipo = null; marcarDet(); detalhe(de, ate); };
   }
 
