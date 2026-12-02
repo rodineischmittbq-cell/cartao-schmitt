@@ -36,29 +36,14 @@
   .linha.entre{justify-content:space-between}
   [hidden]{display:none!important}
   .h3{font-family:var(--f-marca);font-weight:400;font-size:1.1rem}
-  /* Hoje: texto direto na página, sem cartão */
-  .hoje{display:grid;gap:10px;padding:4px 2px 2px}
-  .hoje-dia{color:var(--cinza);font-weight:600;font-size:.92rem}
-  .hoje-frase{font-family:var(--f-marca);font-weight:400;font-size:clamp(1.7rem,6vw,2.5rem);line-height:1.1;color:var(--azul-fundo);text-wrap:balance}
-  .hoje-fatos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:620px}
-  .hoje-fatos button{font:inherit;color:var(--tinta);background:#fff;border:1px solid var(--linha);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;display:block;font-size:.88rem;line-height:1.25;min-width:0}
-  .hoje-fatos button b{display:block;font-family:var(--f-marca);font-weight:400;font-size:1.7rem;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--azul-fundo)}
-  .link-claro{font:inherit;color:#fff;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  .hoje-fatos button span{display:block;color:var(--cinza);font-size:.76rem;margin-top:2px}
-  .hoje-fatos button[aria-pressed="true"]{border-color:var(--azul);box-shadow:inset 0 0 0 1.5px var(--azul)}
-  /* Cartela: o próprio Cartão Schmitt, com quantos clientes há em cada selo */
-  .cartao-painel{margin:0;max-width:620px;width:100%}
-  .cartao-painel .selos{gap:10px 8px}
-  .selo-p{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:inherit;display:block;min-width:0}
-  .selo-p .selo{position:relative;transition:transform .15s}
-  .selo-p .selo em{position:absolute;top:-7px;right:-7px;min-width:24px;height:24px;padding:0 6px;border-radius:99px;font-style:normal;
-    background:var(--azul-fundo);color:#fff;font:800 .78rem/24px var(--f-texto);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.25)}
-  .selo-p .selo em.ouro{background:var(--ouro);color:#3d2700}
-  .selo-p[aria-pressed="true"] .selo{outline:3px solid #ffd37a;outline-offset:3px}
-  .selo-p:focus-visible{outline:none}.selo-p:focus-visible .selo{outline:3px solid #ffd37a;outline-offset:3px}
-  @media (hover:hover){.selo-p:hover .selo{transform:scale(1.06)}}
-  .cartao-painel .rodape{align-items:center}
-  .cartao-painel .rodape span{max-width:36ch}
+  /* Hoje */
+  .hoje-fatos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--linha);border-radius:12px;overflow:hidden}
+  .hoje-fatos button{font:inherit;color:var(--cinza);background:#fff;border:0;border-left:1px solid var(--linha);padding:10px 12px;text-align:left;vertical-align:top;cursor:pointer;font-size:.84rem;line-height:1.25;min-width:0;display:block;align-self:stretch}
+  .hoje-fatos button:first-child{border-left:0}
+  .hoje-fatos button b{display:block;font-weight:800;font-size:1.45rem;line-height:1.15;color:var(--tinta);font-variant-numeric:tabular-nums}
+  .hoje-fatos button span{display:block;font-size:.74rem;margin-top:2px}
+  .hoje-fatos button:hover{background:#f6f9fa}
+  .hoje-fatos button[aria-pressed="true"]{background:#e7f3f9}
   /* Jornada */
   .jornada{display:grid;gap:4px}
   .passo{font:inherit;color:inherit;background:none;border:0;border-radius:12px;padding:10px 8px;cursor:pointer;text-align:left;
@@ -67,7 +52,7 @@
   .passo[aria-pressed="true"]{background:#e7f3f9}
   .passo-txt b{font-weight:700;display:block}
   .passo-txt small{color:var(--cinza);font-size:.8rem}
-  .passo-num{font-family:var(--f-marca);font-size:1.6rem;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+  .passo-num{font-weight:800;font-size:1.3rem;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
   .passo-num small{display:block;font-family:var(--f-texto);font-size:.75rem;color:var(--cinza);margin-top:2px}
   .trilho{grid-column:1/-1;height:8px;border-radius:99px;background:#e6eef2;overflow:hidden}
   .trilho i{display:block;height:100%;border-radius:99px;background:var(--azul)}
@@ -89,8 +74,7 @@
   .li-dir small{display:block;font-weight:500;font-size:.72rem;color:var(--cinza)}
   .zap{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#1f8a5b;background:#e0f3ea}
   .zap svg{width:20px;height:20px}
-  @media (prefers-reduced-motion:reduce){.selo-p .selo{transition:none}}
-  .duas{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+    .duas{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
   @media (max-width:900px){.duas{grid-template-columns:1fr}}
   .grafico{overflow-x:auto}
   .grafico svg{display:block;min-width:520px;width:100%;height:auto}
@@ -258,30 +242,26 @@
       ["ganharam", "Ganharam almoço grátis", f.ganharam, "completaram a cartela"],
       ["usaram", "Usaram o almoço grátis", f.usaram, ""]];
     const topo = Math.max(1, f.cadastrados);
-    const slots = v.cartela.map((n, k) => ({ k, n })).filter((x) => x.k > 0), semCarimbo = v.cartela[0] || 0;
+    const somaC = (a, b) => v.cartela.slice(a, b + 1).reduce((t, n) => t + n, 0), semCarimbo = v.cartela[0] || 0;
+    const faixas = [["faixa1_3", "Começando", somaC(1, 3), "1 a 3 carimbos"], ["faixa4_7", "No meio", somaC(4, 7), "4 a 7 carimbos"],
+      ["faixa8_11", "Quase lá", somaC(8, meta - 1), `8 a ${meta - 1} carimbos`], ["a_usar", "Com almoço grátis para usar", v.a_usar, "completaram a cartela"]];
     c.innerHTML = `
-    <section class="hoje" aria-label="Hoje">
-      <p class="hoje-dia">Hoje · ${DIAS_SEM[dh.getDay()]}, ${dh.getDate()} de ${MESES[dh.getMonth()]}</p>
-      <h2 class="hoje-frase">${frase}</h2>
+    <section class="bloco hoje" aria-labelledby="tHoje">
+      <div class="linha entre"><h2 id="tHoje">Hoje</h2><span class="muted small">${DIAS_SEM[dh.getDay()]}, ${dataBR(ate)}</span></div>
       <div class="hoje-fatos">
-        <button type="button" data-det="carimbos_hoje"><b>${h.carimbos}</b> ${h.carimbos === 1 ? "carimbo" : "carimbos"} no caixa<span>Caixa 1: ${h.cx1} · Caixa 2: ${h.cx2}</span></button>
-        <button type="button" data-det="cadastros_hoje"><b>${h.cadastros}</b> ${h.cadastros === 1 ? "cadastro novo" : "cadastros novos"}<span>ganharam ${h.cadastros === 1 ? "os 2 carimbos" : "2 carimbos cada"}</span></button>
-        <button type="button" data-det="premios_hoje"><b>${h.premios}</b> ${h.premios === 1 ? "almoço grátis" : "almoços grátis"}<span>prêmios e aniversários</span></button>
+        <button type="button" data-det="cadastros_hoje"><b>${h.cadastros}</b>cadastros novos</button>
+        <button type="button" data-det="carimbos_hoje"><b>${h.carimbos}</b>carimbos no caixa<span>Cx1 ${h.cx1} · Cx2 ${h.cx2}</span></button>
+        <button type="button" data-det="premios_hoje"><b>${h.premios}</b>almoços grátis</button>
       </div>
     </section>
 
-    <section class="cartao listras cartao-painel" aria-labelledby="tCart">
-      <div class="corpo">
-        <div class="linha1"><img src="logo.png" alt="Schmitt Buffet e Eventos"><div class="cont"><b>${f.cadastrados}</b>${f.cadastrados === 1 ? "cartão" : "cartões"}</div></div>
-        <div class="faixa" id="tCart">Onde estão os clientes</div>
-        <div class="selos">
-          ${slots.map(({ k, n }) => `<button type="button" class="selo-p" data-det="nivel${k}" aria-label="${plural(n, "cliente", "clientes")} com ${plural(k, "carimbo", "carimbos")}">
-            <span class="selo ${n ? "on" : ""}">${n ? PRATO : k}${n ? `<em>${n}</em>` : ""}</span></button>`).join("")}
-          <button type="button" class="selo-p" data-det="a_usar" aria-label="${plural(v.a_usar, "prêmio", "prêmios")} a usar">
-            <span class="selo ${v.a_usar ? "presente" : "meta"}">★${v.a_usar ? `<em class="ouro">${v.a_usar}</em>` : ""}</span></button>
-        </div>
-        <div class="rodape"><span>O número em cada selo é quantos clientes estão naquele carimbo. Toque para ver quem.</span>
-          ${semCarimbo ? `<button type="button" class="link-claro" data-det="nivel0">${semCarimbo} sem carimbo</button>` : ""}</div>
+    <section class="bloco" aria-labelledby="tProg">
+      <div><h2 id="tProg">Progresso na cartela</h2><p class="sub" style="margin-top:2px">${plural(f.cadastrados, "cartão", "cartões")} no total${semCarimbo ? ` · ${semCarimbo} sem carimbo` : ""}</p></div>
+      <div class="jornada">
+        ${faixas.map(([k, l, n, nota], i) => `<button type="button" class="passo${i === 3 ? " ouro" : ""}" data-det="${k}">
+          <span class="passo-txt"><b>${l}</b><small>${nota}</small></span>
+          <span class="passo-num">${n}<small>${pct(n, f.cadastrados)}</small></span>
+          <span class="trilho"><i style="width:${Math.max(n ? 2 : 0, 100 * n / topo)}%"></i></span></button>`).join("")}
       </div>
     </section>
 
@@ -333,7 +313,8 @@
     const el = document.getElementById("det"); if (!el) return;
     if (!detTipo) { el.hidden = true; el.innerHTML = ""; return; }
     const tipo = detTipo, nivel = /^nivel(\d+)$/.exec(tipo), dHoje = hoje();
-    const tit = nivel ? (+nivel[1] === 0 ? "Ainda sem carimbo" : `Com ${plural(+nivel[1], "carimbo", "carimbos")}`) : DET_TIT[tipo];
+    const fxT = { faixa1_3: "Começando (1 a 3 carimbos)", faixa4_7: "No meio (4 a 7 carimbos)", faixa8_11: "Quase lá (8 a 11 carimbos)" }[tipo];
+    const tit = fxT || (nivel ? (+nivel[1] === 0 ? "Ainda sem carimbo" : `Com ${plural(+nivel[1], "carimbo", "carimbos")}`) : DET_TIT[tipo]);
     el.hidden = false;
     el.innerHTML = `<div class="linha entre"><h2>${tit}</h2><button class="btn sm" type="button" id="detFechar">Fechar</button></div><div class="spinner escuro"></div>`;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -341,14 +322,19 @@
     const base = { carimbos_hoje: "carimbos", cadastros_hoje: "clientes", premios_hoje: "valor" }[tipo] || tipo;
     const [a, b] = base !== tipo ? [dHoje, dHoje] : [de, ate];
     let l = [];
-    try { l = (await api("lista", { tipo: `det:${base}:${a}:${b}` })).lista || []; } catch (e) { if (e.message === "sessao") return; }
+    const fx = /^faixa(\d+)_(\d+)$/.exec(tipo);
+    try {
+      if (fx) { const ns = []; for (let n = +fx[1]; n <= +fx[2]; n++) ns.push(n);
+        l = (await Promise.all(ns.map((n) => api("lista", { tipo: `det:nivel${n}` })))).flatMap((x) => x.lista || []).sort((p, q) => q.carimbos - p.carimbos); }
+      else l = (await api("lista", { tipo: `det:${base}:${a}:${b}` })).lista || [];
+    } catch (e) { if (e.message === "sessao") return; }
     if (tipo !== detTipo) return;
     if (tipo === "cadastros_hoje") l = l.filter((x) => x.quando && x.quando.slice(0, 10) === dHoje);
     // cada linha: nome, uma linha de detalhe, o valor à direita
     const lin = (x) => {
       const sub = [csEsc(x.codigo), fone(x.whatsapp)];
       let dir = "";
-      if (nivel || ["wallet", "metade", "ganharam", "usaram"].includes(tipo)) { sub.push("última visita " + dataBR(x.ultima).slice(0, 5)); if (!x.wallet) sub.push("sem Wallet"); dir = `${x.carimbos}<small>carimbos</small>`; }
+      if (nivel || /^faixa/.test(tipo) || ["wallet", "metade", "ganharam", "usaram"].includes(tipo)) { sub.push("última visita " + dataBR(x.ultima).slice(0, 5)); if (!x.wallet) sub.push("sem Wallet"); dir = `${x.carimbos}<small>carimbos</small>`; }
       else if (tipo === "clientes" || tipo === "cadastros_hoje") { sub.push("cadastro " + quando(x.quando)); if (!x.wallet) sub.push("sem Wallet"); dir = `${x.carimbos}<small>carimbos</small>`; }
       else if (tipo === "voltaram") { sub.push("última " + dataBR(x.ultima).slice(0, 5)); dir = `${x.visitas}<small>visitas</small>`; }
       else if (tipo === "a_usar" || tipo === "cartelas") { sub.push("completou " + dataBR(x.ganho_em).slice(0, 5)); dir = x.usado ? `<span class="tag verde">Usado</span>` : `<span class="tag ouro">Vale até ${dataBR(x.vence_em).slice(0, 5)}</span>`; }
