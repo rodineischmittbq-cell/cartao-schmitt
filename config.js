@@ -32,7 +32,7 @@ window.CS_ERROS = {
   aceite_obrigatorio: "Marque o aceite do regulamento para criar o cartão.",
   nascimento_invalido: "Informe a data de aniversário.",
   whatsapp_invalido: "Confira o WhatsApp com DDD.",
-  nome_invalido: "Informe o seu nome.",
+  nome_invalido: "Digite nome e sobrenome.",
   whatsapp_ja_cadastrado: "Este WhatsApp já tem cartão. Use “Já tenho cartão” e confirme a data de aniversário.",
   nao_encontrado: "Não encontramos um cartão com esse WhatsApp e essa data de aniversário.",
   falha_conexao: "Sem conexão com o servidor. Confira a internet e tente de novo.",

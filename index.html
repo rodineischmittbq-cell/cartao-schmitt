@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css?v=20261201b">
-<script src="config.js"></script>
+<script src="config.js?v=20261211"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -79,7 +79,7 @@
         <div>${ICONES.nfc}<b>Encostou, carimbou</b>No totem do caixa</div>
         <div>${ICONES.presente}<b>Aniversário</b>Com 4 amigos, almoço grátis</div>
       </div>
-      <label class="campo" for="nome">Seu nome<input type="text" id="nome" autocomplete="name" required></label>
+      <label class="campo" for="nome">Nome completo<input type="text" id="nome" autocomplete="name" placeholder="Nome e sobrenome" required></label>
       <label class="campo" for="whats">WhatsApp com DDD<input type="tel" id="whats" inputmode="tel" autocomplete="tel" placeholder="(47) 99999-9999" required></label>
       <label class="campo" for="nasc">Data de aniversário<input type="text" id="nasc" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10" required></label>
       <label class="aceite" for="lgpd"><input type="checkbox" id="lgpd"> <span>Li o <a href="regulamento.html">regulamento</a> e autorizo o Schmitt Buffet a usar meu nome, WhatsApp e aniversário para o cartão e para me enviar avisos.</span></label>
@@ -99,7 +99,8 @@
       const nascimento = csDataIso(document.getElementById("nasc").value);
       const lgpd = document.getElementById("lgpd").checked;
       const falha = (t) => { e.hidden = false; e.textContent = t; };
-      if (!nome) return falha("Digite o seu nome.");
+      if (!nome) return falha("Digite o seu nome completo.");
+      if (nome.split(/\s+/).filter((p) => p.replace(/[^\p{L}]/gu, "").length >= 2).length < 2) return falha("Digite nome e sobrenome. É assim que o caixa vai achar você na hora do almoço grátis.");
       if (whatsapp.replace(/\D/g, "").length < 10) return falha("Digite o WhatsApp com DDD.");
       if (!nascimento) return falha("Digite a data de aniversário completa, por exemplo 06/11/1985.");
       if (!lgpd) return falha("Marque o aceite do regulamento para criar o cartão.");
