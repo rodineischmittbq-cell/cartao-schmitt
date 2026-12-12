@@ -3,6 +3,8 @@
 import { importPKCS8, SignJWT } from "npm:jose@5.9.6";
 
 const SITE = "https://fidelidade.schmittbuffet.com.br";
+// Mesmo link de config.avaliacao_url (ficha "Schmitt Buffet e Eventos" no Google)
+const AVALIAR = "https://search.google.com/local/writereview?placeid=ChIJhUyYUZhH35QRAtXn9TxtEGo";
 const BASE = "https://walletobjects.googleapis.com/walletobjects/v1";
 
 type Conta = { client_email: string; private_key: string };
@@ -75,6 +77,7 @@ function classe() {
     linksModuleData: { uris: [
       { uri: `${SITE}/`, description: "Ver meu cartão no site", id: "site" },
       { uri: `${SITE}/regulamento.html`, description: "Regulamento", id: "regulamento" },
+      { uri: AVALIAR, description: "Avaliar o restaurante no Google", id: "avaliar" },
     ] },
   };
 }

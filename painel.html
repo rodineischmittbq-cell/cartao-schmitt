@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=20261201b">
+<link rel="stylesheet" href="estilo.css?v=20261212a">
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -669,7 +669,11 @@
       </div>
       <label class="campo" for="mSumTx">Texto do aviso “Sentimos sua falta”<textarea id="mSumTx" maxlength="200">${csEsc(mapa.config.sumido_texto)}</textarea></label>
       <p class="small muted">Use {nome} para o primeiro nome. Você ainda pode mudar o texto de cada aviso na hora de aprovar.</p>
-      <div class="aviso-item"><header><div><h3>Pedido de avaliação no Google</h3><p>Algumas horas depois da 3ª visita, uma vez por cliente, para todos. Sai sozinho quando ligado.</p></div>
+      ${(() => { const a = mapa.avaliacao_totem; if (!a) return "";
+        return `<div class="aviso-item"><header><div><h3>Avaliação no Google pelo totem</h3><p>Sempre ligado. Pede na 2ª visita e, para quem ainda não avaliou, de novo só quando completa a cartela. Não dá carimbo.</p></div></header>
+        <p class="small">${a.pedidos ? `Pedimos para <b>${a.pedidos}</b> ${a.pedidos === 1 ? "cliente" : "clientes"}. Tocaram em Avaliar no Google: <b>${a.avaliar}</b> (${a.avaliar_30d} nos últimos 30 dias). Disseram que já tinham avaliado: <b>${a.ja_avaliei}</b>. Agora não: <b>${a.agora_nao}</b>.` : "Ainda não apareceu para nenhum cliente."}</p>
+        <p class="small muted">O Google não diz quem avaliou, então conta quem tocou no botão. Quem tocou em Avaliar ou Já avaliei não recebe mais o pedido.</p></div>`; })()}
+      <div class="aviso-item"><header><div><h3>Aviso de avaliação pelo Wallet</h3><p>Algumas horas depois da 3ª visita, uma vez por cliente, para todos. Sai sozinho quando ligado. Não precisa ligar para o pedido do totem funcionar.</p></div>
         <label class="chave"><input type="checkbox" id="mAvOn" ${mapa.config.avaliacao_ativo ? "checked" : ""} aria-label="Ligar pedido de avaliação"><span></span></label></header>
         <div class="form-grade">
           <label class="campo" for="mAvUrl">Link direto de avaliação do Google<input type="text" inputmode="url" id="mAvUrl" placeholder="https://g.page/r/.../review" value="${csEsc(mapa.config.avaliacao_url || "")}"></label>

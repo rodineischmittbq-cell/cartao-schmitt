@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=20261201b">
+<link rel="stylesheet" href="estilo.css?v=20261212a">
 <script src="config.js?v=20261211"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -174,6 +174,7 @@
         <p><b>Depois de pagar, encoste o celular no totem</b>Segunda-feira o carimbo vale em dobro.</p>
       </div>
       ${wallet}
+      <div id="avBox"></div>
       ${REGRAS}
       <details id="qrBox"><summary>Mostrar QR para o caixa</summary>
         <p class="small muted" style="margin-top:8px">Use se o celular não tiver aproximação (NFC).</p>
@@ -185,13 +186,23 @@
   }
 
   // Botões da carteira do celular: aparecem quando a carteira está ativa no servidor
-  let walletInfo = null;
+  let walletInfo = null, avaliarUrl = null;
+  // Link fixo para avaliar o restaurante no Google
+  function linkAvaliar() {
+    const box = document.getElementById("avBox");
+    if (!box || !/^https:\/\//.test(avaliarUrl || "")) return;
+    box.innerHTML = `<a class="btn full" href="${csEsc(avaliarUrl)}" target="_blank" rel="noopener">Gostou do almoço? Avalie no Google</a>`;
+    box.querySelector("a").addEventListener("click", () => fetch(CS_API + "/avaliacao", { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: csStore.get("cs_token"), acao: "avaliar" }) }).catch(() => {}));
+  }
   async function botoesWallet() {
     const box = document.getElementById("walletBox"); if (!box) return;
     if (!walletInfo) {
       const r = await csApi("/cartao", { token: csStore.get("cs_token") });
       walletInfo = r.wallet || { google: CS_WALLET.google, apple: CS_WALLET.apple };
+      avaliarUrl = r.avaliacao_url || null;
     }
+    linkAvaliar();
     const ehApple = /iPhone|iPad|iPod/.test(navigator.userAgent);
     const ehAndroid = /Android/.test(navigator.userAgent);
     let h = "";
@@ -230,6 +241,7 @@
     if (r.cartao) {
       if (tagVolta) { location.href = "toque.html?c=" + encodeURIComponent(tagVolta); return; }
       walletInfo = r.wallet || null;
+      avaliarUrl = r.avaliacao_url || null;
       return telaCartao(r.cartao);
     }
     if (r.erro === "sem_cartao") { csStore.del("cs_token"); return telaCadastro(); }

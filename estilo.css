@@ -145,3 +145,8 @@ footer.rod a{color:inherit}
 .reg h1{font-family:var(--f-marca);font-weight:400;font-size:1.6rem}
 .reg h2{font-family:var(--f-marca);font-weight:400;font-size:1.2rem;margin-top:8px}
 .reg ol{margin:0;padding-left:20px;display:grid;gap:6px;max-width:68ch}
+.festa .avaliar{width:100%;max-width:340px;margin:0 auto;display:grid;gap:10px;background:#fff;color:var(--azul-fundo);border-radius:18px;padding:16px;text-align:left;box-shadow:0 8px 22px rgba(0,0,0,.18);animation:sobe .45s .9s ease both}
+.festa .avaliar p{max-width:none;opacity:1;font-size:.95rem;margin:0}
+.festa .avaliar p b{display:block;font-size:1.05rem;margin-bottom:2px}
+.festa .avaliar-mais{display:flex;justify-content:space-around}
+@media (prefers-reduced-motion:reduce){.festa .avaliar{animation:none}}

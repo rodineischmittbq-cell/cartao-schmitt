@@ -7,6 +7,8 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 export const APPLE_TIPO = "pass.br.com.schmittbuffet.fidelidade";
 const TIME = "BBQQPVAK29";
 const SITE = "https://fidelidade.schmittbuffet.com.br";
+// Mesmo link de config.avaliacao_url (ficha "Schmitt Buffet e Eventos" no Google)
+const AVALIAR = "https://search.google.com/local/writereview?placeid=ChIJhUyYUZhH35QRAtXn9TxtEGo";
 export const APPLE_WS = "https://mmscztzgsckxbjjnewup.supabase.co/functions/v1/api/apple";
 const WWDR_URL = "https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer";
 
@@ -70,6 +72,7 @@ function passJson(e: any, token: string, aviso?: string) {
     { key: "como", label: "Como funciona", value: "A cada 12 almoços, o próximo é por nossa conta. Depois de pagar, encoste o celular no totem do caixa ou mostre o QR Code. 1 carimbo por almoço pago, no máximo 1 por dia. Toda segunda-feira o carimbo vale em dobro." },
     { key: "regras", label: "Prêmio", value: "Almoço grátis de segunda a quinta, em até 60 dias. Bebidas não inclusas. O almoço do prêmio não gera carimbo." },
     { key: "niverRegra", label: "Aniversário", value: "Na semana do seu aniversário, venha com 4 amigos pagantes e o seu almoço é por nossa conta (com documento com foto)." },
+    { key: "avaliar", label: "Gostou do almoço?", value: `Conta pra gente no Google: ${AVALIAR}`, attributedValue: `<a href="${AVALIAR}">Avaliar o restaurante no Google</a>` },
     { key: "site", label: "Meu cartão e regulamento", value: `${SITE}`, attributedValue: `<a href="${SITE}">fidelidade.schmittbuffet.com.br</a>` },
   );
   return {

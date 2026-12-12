@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=20261201b">
+<link rel="stylesheet" href="estilo.css?v=20261212a">
 <script src="config.js"></script>
 </head>
 <body class="listras">
@@ -91,6 +91,25 @@
       tela({ cls: "alerta-fundo", icone: "!", titulo: "Não deu certo",
         texto: csEsc(csMsgErro(r.erro)) + " Se precisar, o caixa registra pelo QR do seu cartão.",
         acoes: `<button class="btn vidro" onclick="location.reload()">Tentar de novo</button>${verCartao}` });
+  }
+  // Pedido de avaliação no Google (2ª visita, e depois só quando completa a cartela, até a pessoa avaliar)
+  const av = r.avaliacao;
+  if (av && av.pedir && /^https:\/\//.test(av.url || "") && (r.status === "carimbado" || r.status === "cartela_completa")) {
+    const box = document.createElement("section");
+    box.className = "avaliar";
+    box.setAttribute("aria-label", "Avaliação no Google");
+    box.innerHTML = `
+      <p><b>Como foi o almoço hoje, ${nome}?</b>Se puder, conta pra gente no Google. A sua avaliação ajuda muita gente a conhecer o restaurante.</p>
+      <a class="btn principal full" href="${csEsc(av.url)}" target="_blank" rel="noopener" data-av="avaliar">Avaliar no Google</a>
+      <div class="avaliar-mais"><button class="link" data-av="ja_avaliei">Já avaliei</button><button class="link" data-av="agora_nao">Agora não</button></div>`;
+    app.insertBefore(box, app.querySelector(".acoes"));
+    const responder = (acao) => fetch(CS_API + "/avaliacao", { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, acao }) }).catch(() => {});
+    box.querySelectorAll("[data-av]").forEach((el) => el.addEventListener("click", () => {
+      const acao = el.dataset.av;
+      responder(acao);
+      box.innerHTML = acao === "agora_nao" ? `<p>Tudo bem! Bom resto de dia, ${nome}.</p>` : `<p><b>Muito obrigado, ${nome}!</b>Isso ajuda muito a gente.</p>`;
+    }));
   }
 })();
 </script>

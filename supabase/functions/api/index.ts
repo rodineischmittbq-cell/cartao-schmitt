@@ -115,7 +115,9 @@ Deno.serve(async (req) => {
       case "/cartao": {
         const cid = await rpc<string | null>("cliente_por_token", { p_token: String(b.token ?? "") });
         if (!cid) return erro("sem_cartao", 401);
-        return json({ cartao: semId(await rpc("estado_cliente", { p_cliente: cid })), wallet: { google: googleAtivo(), apple: await appleAtivo(sb) } });
+        const { data: cfgAv } = await sb.from("config").select("avaliacao_url").limit(1).single();
+        return json({ cartao: semId(await rpc("estado_cliente", { p_cliente: cid })), wallet: { google: googleAtivo(), apple: await appleAtivo(sb) },
+          avaliacao_url: cfgAv?.avaliacao_url ?? null });
       }
       case "/wallet/google": {
         const cid = await rpc<string | null>("cliente_por_token", { p_token: String(b.token ?? "") });
@@ -141,7 +143,16 @@ Deno.serve(async (req) => {
         const r = await rpc<any>("toque_por_tag", { p_tag: String(b.tag ?? ""), p_cliente: cid, p_via: via });
         sincronizar(cid, r.status);
         if (r.cliente) r.cliente = semId(r.cliente);
+        // Pedido de avaliação no Google: na 2ª visita e depois só quando completa a cartela, até avaliar
+        try { r.avaliacao = await rpc("avaliacao_pedir", { p_cliente: cid, p_status: r.status }); } catch { /* sem pedido */ }
         return json(r);
+      }
+      case "/avaliacao": {
+        const cid = await rpc<string | null>("cliente_por_token", { p_token: String(b.token ?? "") });
+        if (!cid) return erro("sem_cartao", 401);
+        if (!["avaliar", "ja_avaliei", "agora_nao"].includes(b.acao)) return erro("acao_invalida");
+        await rpc("avaliacao_resposta", { p_cliente: cid, p_acao: b.acao });
+        return json({ ok: true });
       }
 
       // ---------- Caixa ----------
@@ -238,8 +249,11 @@ Deno.serve(async (req) => {
               return json({ ok: true });
             case "/admin/mensagem":
               return json(await rpc("criar_mensagem", { p_segmento: String(b.segmento ?? ""), p_texto: String(b.texto ?? ""), p_agendada: b.agendada_para || null }));
-            case "/admin/mapa":
-              return json(await rpc("painel_mapa", {}));
+            case "/admin/mapa": {
+              const m = await rpc<any>("painel_mapa", {});
+              try { m.avaliacao_totem = await rpc("avaliacao_resumo", {}); } catch { /* sem resumo */ }
+              return json(m);
+            }
             case "/admin/mapa-config":
               await rpc("salvar_mapa_config", { p: b.config ?? {} });
               return json({ ok: true });
