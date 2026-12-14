@@ -143,6 +143,34 @@
   .li-dir small{display:block;font-weight:500;font-size:.72rem;color:var(--mut)}
   .zap{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ok);background:var(--ok-s);flex:none}
   .zap svg{width:17px;height:17px}
+  /* ---- ficha do cliente: toda linha de cliente abre ---- */
+  [data-ficha]{cursor:pointer}
+  [data-ficha]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  tr[data-ficha]:hover td,.pessoas li[data-ficha]:hover,.perto li[data-ficha]:hover{background:rgba(56,178,227,.07)}
+  .abre{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--acc-s);color:var(--acc-tx);flex:none;border:0;cursor:pointer}
+  .abre svg{width:16px;height:16px}
+  [data-ficha]:hover .abre{background:var(--acc);color:#06202e}
+  .pessoas li{grid-template-columns:minmax(0,1fr) auto auto auto}
+  td.acoes{width:1%;white-space:nowrap}
+  .acoes .linha{flex-wrap:nowrap;gap:8px;justify-content:flex-end}
+  .ficha-fundo{position:fixed;inset:0;background:rgba(3,12,18,.6);z-index:40}
+  .ficha{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--sf);border-left:1px solid var(--ln);z-index:41;display:flex;flex-direction:column;box-shadow:-20px 0 50px rgba(0,0,0,.4)}
+  .ficha-cab{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 14px 20px;border-bottom:1px solid var(--ln)}
+  .ficha-cab h2{font:700 1.35rem/1.15 var(--f-num);text-wrap:balance}
+  .ficha-cab p{color:var(--mut);font-size:.84rem;margin-top:4px}
+  .ficha-corpo{overflow-y:auto;padding:16px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) 20px;display:grid;gap:18px;align-content:start}
+  .ficha-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .ficha-num div{background:var(--rail);border:1px solid var(--ln2);border-radius:10px;padding:10px 12px}
+  .ficha-num b{display:block;font:700 1.35rem var(--f-num);font-variant-numeric:tabular-nums}
+  .ficha-num span{color:var(--mut);font-size:.74rem}
+  .ficha h3{font-size:.8rem;color:var(--mut);font-weight:600;margin-bottom:6px}
+  .ficha-mes{font-size:.76rem;color:var(--ink2);font-weight:700;padding:10px 0 4px}
+  .vis{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--ln2)}
+  .vis .d{font:700 1.05rem var(--f-num);width:44px;text-align:center;line-height:1}
+  .vis .d small{display:block;font:600 .68rem var(--f-texto);color:var(--mut);margin-top:3px;text-transform:capitalize}
+  .vis .t{font-size:.84rem;color:var(--ink2)}.vis .t small{display:block;color:var(--mut);font-size:.76rem}
+  .vis .q{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .ficha-acoes{display:flex;gap:8px;flex-wrap:wrap}
 
   /* ---- visão geral: fita do caixa + painel do dia ---- */
   .geral{display:grid;grid-template-columns:minmax(330px,420px) minmax(0,1fr);gap:30px;align-items:start}
@@ -443,7 +471,7 @@
       <section aria-labelledby="tHoras"><h3 id="tHoras">Que horas o cliente encosta</h3><p class="sub">Últimos 14 dias</p>
         <div class="horas">${horas.map((x) => `<div><span>${x.h}h–${x.h + 1}h</span><span class="b"><i style="width:${100 * x.n / mxH}%"></i></span><b>${x.n}</b></div>`).join("") || '<p class="vazio">Sem toques ainda.</p>'}</div>
         <h3 style="margin-top:22px">Mais perto do almoço grátis</h3>
-        <ul class="perto">${perto.map((x) => `<li><span class="nm">${csEsc(x.nome)}</span><span class="pts">${Array.from({ length: meta }, (_, k) => `<i class="${k < x.carimbos ? "c" : ""}"></i>`).join("")}</span><b>${x.carimbos}</b>${zapIco(x.whatsapp)}</li>`).join("")}</ul>
+        <ul class="perto">${perto.map((x) => `<li data-ficha="${csEsc(x.codigo)}" tabindex="0"><span class="nm">${csEsc(x.nome)}</span><span class="pts">${Array.from({ length: meta }, (_, k) => `<i class="${k < x.carimbos ? "c" : ""}"></i>`).join("")}</span><b>${x.carimbos}</b>${zapIco(x.whatsapp)}${ABRE}</li>`).join("")}</ul>
       </section>
     </div>
 
@@ -501,7 +529,7 @@
     el.innerHTML = l.length ? l.map((x) => {
       const novo = x.tipo === "carimbo" && !x.qtd, pr = x.tipo === "premio" || x.tipo === "aniversario";
       const lado = pr ? `<span class="mais ouro">${x.tipo === "premio" ? "grátis" : "aniv."}</span>` : novo ? `<span class="mais ouro">novo</span>` : `<span class="mais">+${x.qtd}</span>`;
-      return `<div class="lin"><span class="h">${x.quando.slice(11, 16)}</span><span class="n">${csEsc(x.nome)}<small>${x.caixa === "CX2" ? "Caixa 2" : "Caixa 1"} · ${x.carimbos ?? "—"} de ${meta}</small>
+      return `<div class="lin" data-ficha="${csEsc(x.codigo)}" tabindex="0"><span class="h">${x.quando.slice(11, 16)}</span><span class="n">${csEsc(x.nome)}<small>${x.caixa === "CX2" ? "Caixa 2" : "Caixa 1"} · ${x.carimbos ?? "—"} de ${meta}</small>
         <span class="pts">${Array.from({ length: meta }, (_, k) => `<i class="${k < (x.carimbos || 0) ? (novo ? "nv" : "c") : ""}"></i>`).join("")}</span></span>${lado}</div>`;
     }).join("") + `<div class="fita-pe">${plural(l.length, "toque", "toques")} até agora</div>`
       : `<p class="fita-vazia">Nenhum toque no totem ainda hoje.<br>Os carimbos aparecem aqui na hora.</p>`;
@@ -518,6 +546,7 @@
   const cxNome = (c) => c === "CX2" ? "Caixa 2" : c === "CX1" ? "Caixa 1" : "";
   const quando = (q) => q ? `${dataBR(q.slice(0, 10)).slice(0, 5)}${q.length > 10 ? " " + q.slice(11, 16) : ""}` : "—";
   const PRATO = window.CS_ICONE_PRATO || "";
+  const ABRE = `<span class="abre" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
   const zapIco = (w) => `<a class="zap" href="https://wa.me/${csEsc(w)}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg></a>`;
   function marcarDet() { document.querySelectorAll("[data-det]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.det === detTipo)); }
   async function detalhe(de, ate) {
@@ -551,7 +580,7 @@
       else if (tipo === "a_usar" || tipo === "cartelas") { sub.push("completou " + dataBR(x.ganho_em).slice(0, 5)); dir = x.usado ? `<span class="tag verde">Usado</span>` : `<span class="tag ouro">Vale até ${dataBR(x.vence_em).slice(0, 5)}</span>`; }
       else { sub.unshift(quando(x.quando) + (cxNome(x.caixa) ? " · " + cxNome(x.caixa) : "")); if (x.atendente) sub.push("por " + csEsc(x.atendente));
         dir = base === "carimbos" ? `+${x.qtd}<small>${x.qtd > 1 ? "dobro" : "carimbo"}</small>` : `${csMoeda(x.valor || 0)}<small>${x.tipo === "aniversario" ? "aniversário +" + x.acompanhantes : "prêmio"}</small>`; }
-      return `<li><div class="li-txt"><b>${csEsc(x.nome)}</b><span>${sub.filter(Boolean).join(" · ")}</span></div><div class="li-dir">${dir}</div>${zapIco(x.whatsapp)}</li>`;
+      return `<li data-ficha="${csEsc(x.codigo)}" tabindex="0"><div class="li-txt"><b>${csEsc(x.nome)}</b><span>${sub.filter(Boolean).join(" · ")}</span></div><div class="li-dir">${dir}</div>${zapIco(x.whatsapp)}${ABRE}</li>`;
     };
     const periodoTxt = ["carimbos", "cartelas", "entregues", "aniversarios", "valor"].includes(tipo) ? ` · ${dataBR(de)} a ${dataBR(ate)}` : "";
     el.innerHTML = `<div class="linha entre"><div><h2>${tit}</h2><p class="sub" style="margin-top:2px">${plural(l.length, "pessoa", "pessoas").replace(/pessoas?$/, (m) => ["carimbos", "carimbos_hoje", "entregues", "aniversarios", "valor", "premios_hoje"].includes(tipo) ? (l.length === 1 ? "registro" : "registros") : m)}${periodoTxt}</p></div>
@@ -587,10 +616,10 @@
     const b = r.beneficios || [];
     const tot = b.reduce((a, x) => a + Number(x.valor), 0);
     document.getElementById("confT").innerHTML = b.length ? `<div class="tabela"><table>
-      <thead><tr><th>Hora</th><th>Cliente</th><th>Tipo</th><th class="num">Valor</th></tr></thead>
-      <tbody>${b.map((x) => `<tr><td>${x.hora}<br><span class="muted small">Caixa ${x.caixa === "CX2" ? "2" : "1"}</span></td><td>${csEsc(x.cliente)}<br><span class="muted small">${csEsc(x.codigo)} · liberado por ${csEsc(x.atendente || "—")}</span></td>
-        <td>${x.tipo === "premio" ? '<span class="tag ouro">Prêmio</span>' : `<span class="tag verde">Aniversário +${x.acompanhantes}</span>`}</td><td class="num">${csMoeda(x.valor)}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><td colspan="3">${b.length} ${b.length === 1 ? "almoço grátis" : "almoços grátis"}</td><td class="num">${csMoeda(tot)}</td></tr></tfoot></table></div>`
+      <thead><tr><th>Hora</th><th>Cliente</th><th>Tipo</th><th class="num">Valor</th><th></th></tr></thead>
+      <tbody>${b.map((x) => `<tr data-ficha="${csEsc(x.codigo)}" tabindex="0"><td>${x.hora}<br><span class="muted small">Caixa ${x.caixa === "CX2" ? "2" : "1"}</span></td><td>${csEsc(x.cliente)}<br><span class="muted small">${csEsc(x.codigo)} · liberado por ${csEsc(x.atendente || "—")}</span></td>
+        <td>${x.tipo === "premio" ? '<span class="tag ouro">Prêmio</span>' : `<span class="tag verde">Aniversário +${x.acompanhantes}</span>`}</td><td class="num">${csMoeda(x.valor)}</td><td class="acoes">${ABRE}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="3">${b.length} ${b.length === 1 ? "almoço grátis" : "almoços grátis"}</td><td class="num">${csMoeda(tot)}</td><td></td></tr></tfoot></table></div>`
       : `<p class="vazio">Nenhum almoço grátis liberado em ${dataBR(dia)}.</p>`;
   }
 
@@ -642,8 +671,8 @@
     </section>
     <div class="duas">
       <section class="bloco"><h2>Aniversariantes da semana</h2>
-        ${mapa.aniversariantes.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>Dia</th><th>Grupo</th><th></th></tr></thead><tbody>${mapa.aniversariantes.map((x) => `<tr>
-          <td>${csEsc(x.nome)}<br><span class="muted small">${fone(x.whatsapp)}</span></td><td>${DIAS[new Date(x.dia + "T12:00").getDay()]} ${dataBR(x.dia).slice(0, 5)}</td><td>${tagGrupo(x.grupo)}</td><td>${zap(x.whatsapp)}</td></tr>`).join("")}</tbody></table></div>`
+        ${mapa.aniversariantes.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>Dia</th><th>Grupo</th><th></th></tr></thead><tbody>${mapa.aniversariantes.map((x) => `<tr data-ficha="${csEsc(x.codigo)}" tabindex="0">
+          <td>${csEsc(x.nome)}<br><span class="muted small">${fone(x.whatsapp)}</span></td><td>${DIAS[new Date(x.dia + "T12:00").getDay()]} ${dataBR(x.dia).slice(0, 5)}</td><td>${tagGrupo(x.grupo)}</td><td class="acoes"><div class="linha">${zap(x.whatsapp)}${ABRE}</div></td></tr>`).join("")}</tbody></table></div>`
           : '<p class="vazio">Ninguém faz aniversário esta semana.</p>'}
       </section>
       <section class="bloco"><h2>Avisos dos últimos 30 dias</h2>
@@ -720,8 +749,8 @@
     document.getElementById("mTit").textContent = (mapaFiltro === "todos" ? "Clientes" : GN[mapaFiltro][1]) + ` (${l.length})`;
     const mostra = l.slice(0, 300);
     el.innerHTML = l.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>Grupo</th><th>Telefone</th><th>Última visita</th><th class="num">Visitas no mês</th><th class="num">Total de visitas</th><th></th></tr></thead>
-      <tbody>${mostra.map((x) => `<tr><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)}</span></td><td>${tagGrupo(x.grupo)}</td><td>${fone(x.whatsapp)}</td>
-        <td>${dataBR(x.ultima)}</td><td class="num">${x.mes}</td><td class="num">${x.total}</td><td>${zap(x.whatsapp)}</td></tr>`).join("")}</tbody></table></div>
+      <tbody>${mostra.map((x) => `<tr data-ficha="${csEsc(x.codigo)}" tabindex="0"><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)}</span></td><td>${tagGrupo(x.grupo)}</td><td>${fone(x.whatsapp)}</td>
+        <td>${dataBR(x.ultima)}</td><td class="num">${x.mes}</td><td class="num">${x.total}</td><td class="acoes"><div class="linha">${zap(x.whatsapp)}${ABRE}</div></td></tr>`).join("")}</tbody></table></div>
       ${l.length > mostra.length ? `<p class="small muted">Mostrando ${mostra.length} de ${l.length}. Use a busca para achar alguém.</p>` : ""}`
       : `<p class="vazio">${q ? `Ninguém com “${csEsc(mapaBusca)}” aqui.` : "Ninguém neste grupo agora."}</p>`;
   }
@@ -754,7 +783,7 @@
       aniversariantes: ["Aniversário", (x) => x.dia.slice(3) + "/" + x.dia.slice(0, 2), "Almoço do aniversário", (x) => x.usou ? '<span class="tag verde">Já usou</span>' : '<span class="tag cinza">Não usou</span>'],
     }[listaTipo];
     el.innerHTML = l.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>WhatsApp</th><th>${col[0]}</th><th>${col[2]}</th><th></th></tr></thead>
-      <tbody>${l.map((x) => `<tr><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)}</span></td><td>${fone(x.whatsapp)}</td><td>${col[1](x)}</td><td>${col[3](x)}</td><td>${zap(x.whatsapp)}</td></tr>`).join("")}</tbody></table></div>`
+      <tbody>${l.map((x) => `<tr data-ficha="${csEsc(x.codigo)}" tabindex="0"><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)}</span></td><td>${fone(x.whatsapp)}</td><td>${col[1](x)}</td><td>${col[3](x)}</td><td class="acoes"><div class="linha">${zap(x.whatsapp)}${ABRE}</div></td></tr>`).join("")}</tbody></table></div>`
       : `<p class="vazio">Ninguém nesta lista agora.</p>`;
   }
   async function buscar(q) {
@@ -765,9 +794,9 @@
     const r = await api("buscar", { q });
     const l = r.clientes || [];
     el.innerHTML = l.length ? `<div class="tabela"><table><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Aniversário</th><th class="num">Carimbos</th><th class="num">Visitas</th><th>Prêmio</th><th></th></tr></thead>
-      <tbody>${l.map((x) => `<tr><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)} · última visita ${dataBR(x.ultima_visita)}</span></td><td>${fone(x.whatsapp)}</td><td>${csEsc(x.nascimento || "—")}</td>
+      <tbody>${l.map((x) => `<tr data-ficha="${csEsc(x.codigo)}" tabindex="0"><td>${csEsc(x.nome)}<br><span class="muted small">${csEsc(x.codigo)} · última visita ${dataBR(x.ultima_visita)}</span></td><td>${fone(x.whatsapp)}</td><td>${csEsc(x.nascimento || "—")}</td>
         <td class="num">${x.carimbos}</td><td class="num">${x.visitas}</td><td>${x.premios ? '<span class="tag ouro">A usar</span>' : "—"}</td>
-        <td><div class="linha">${zap(x.whatsapp)}<button class="btn sm" data-ex="${csEsc(x.codigo)}" data-nome="${csEsc(x.nome)}">Excluir</button></div></td></tr>`).join("")}</tbody></table></div><div id="exc"></div>`
+        <td class="acoes"><div class="linha">${zap(x.whatsapp)}${ABRE}<button class="btn sm" data-ex="${csEsc(x.codigo)}" data-nome="${csEsc(x.nome)}">Excluir</button></div></td></tr>`).join("")}</tbody></table></div><div id="exc"></div>`
       : `<p class="vazio">Ninguém encontrado com “${csEsc(q)}”.</p>`;
     el.querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => {
       document.getElementById("exc").innerHTML = `<div class="confirmar"><b>Excluir o cadastro de ${b.dataset.nome} (${b.dataset.ex})?</b>
@@ -777,6 +806,65 @@
       document.getElementById("exSim").onclick = async () => { const r = await api("excluir-cliente", { codigo: b.dataset.ex }); toast(r.ok ? "Cadastro excluído" : "Cliente não encontrado"); buscar(q); };
     });
   }
+
+  // ---------- Ficha do cliente (abre de qualquer lista) ----------
+  let fichaVolta = null;
+  function fecharFicha() {
+    document.getElementById("ficha")?.remove(); document.getElementById("fichaFundo")?.remove();
+    document.removeEventListener("keydown", fichaTecla);
+    if (fichaVolta && document.contains(fichaVolta)) fichaVolta.focus();
+  }
+  function fichaTecla(e) { if (e.key === "Escape") fecharFicha(); }
+  async function abrirFicha(codigo, origem) {
+    fecharFicha(); fichaVolta = origem || null;
+    const fundo = document.createElement("div"); fundo.className = "ficha-fundo"; fundo.id = "fichaFundo"; fundo.onclick = fecharFicha;
+    const f = document.createElement("aside"); f.className = "ficha"; f.id = "ficha"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-labelledby", "fichaNome");
+    f.innerHTML = `<div class="ficha-cab"><div><h2 id="fichaNome">${csEsc(codigo)}</h2><p>Carregando…</p></div><button class="btn sm" type="button" id="fichaX">Fechar</button></div><div class="ficha-corpo"><div class="spinner escuro"></div></div>`;
+    document.body.append(fundo, f);
+    document.addEventListener("keydown", fichaTecla);
+    f.querySelector("#fichaX").onclick = fecharFicha; f.querySelector("#fichaX").focus();
+    let x;
+    try { x = (await api("lista", { tipo: "ficha:" + codigo })).lista; } catch (e) { return; }
+    if (document.getElementById("ficha") !== f) return;
+    if (!x || x.erro) { f.querySelector(".ficha-corpo").innerHTML = `<p class="vazio">Cartão ${csEsc(codigo)} não encontrado. Pode ter sido excluído.</p>`; f.querySelector(".ficha-cab p").textContent = ""; return; }
+    const h = x.historico || [], vis = h.filter((v) => v.tipo === "carimbo");
+    const dias = new Set(vis.map((v) => v.dia)).size;
+    const nasc = x.nascimento ? dataBR(x.nascimento).slice(0, 5) : "—";
+    f.querySelector(".ficha-cab div").innerHTML = `<h2 id="fichaNome">${csEsc(x.nome)}</h2>
+      <p>${csEsc(x.codigo)} · ${fone(x.whatsapp)} · aniversário ${nasc}</p>
+      <p>Cartão feito em ${quando(x.cadastro)}${x.wallet ? "" : " · sem Wallet"}${x.grupo && GN[x.grupo] ? " · " + tagGrupo(x.grupo) : ""}</p>`;
+    // agrupa por mês
+    let mesAt = "", lin = "";
+    for (const v of h) {
+      const d = new Date(v.dia + "T12:00"), m = `${MESES[d.getMonth()][0].toUpperCase() + MESES[d.getMonth()].slice(1)} de ${d.getFullYear()}`;
+      if (m !== mesAt) { mesAt = m; lin += `<div class="ficha-mes">${m}</div>`; }
+      const cx = cxNome(v.caixa) || "—";
+      let o, q;
+      if (v.tipo === "carimbo") { const novo = !v.qtd; o = novo ? "Fez o cartão" : "Almoçou"; q = novo ? '<span class="tag azul">cadastro</span>' : v.qtd > 1 ? `<span class="tag ouro">+${v.qtd} dobro</span>` : "+1";
+        o += `<small>${v.hora} · ${cx} · ${v.via === "NFC" ? "encostou no totem" : v.via === "QR" ? "leu o QR" : "lançado no caixa"}${v.depois != null ? " · ficou com " + v.depois : ""}</small>`; }
+      else if (v.tipo === "premio") { o = `Almoço grátis<small>${v.hora} · ${cx}${v.atendente ? " · por " + csEsc(v.atendente) : ""}</small>`; q = '<span class="tag verde">grátis</span>'; }
+      else { o = `Almoço de aniversário<small>${v.hora} · ${cx} · +${v.acompanhantes || 0} acompanhantes${v.atendente ? " · por " + csEsc(v.atendente) : ""}</small>`; q = '<span class="tag verde">aniv.</span>'; }
+      lin += `<div class="vis"><div class="d">${d.getDate()}<small>${DIAS_SEM[d.getDay()].slice(0, 3)}</small></div><div class="t">${o}</div><div class="q">${q}</div></div>`;
+    }
+    const pr = (x.premios || []).map((p) => `<div class="vis"><div class="d">${dataBR(p.ganho_em).slice(0, 2)}<small>${MESES[+p.ganho_em.slice(5, 7) - 1].slice(0, 3)}</small></div>
+      <div class="t">Completou a cartela<small>${p.usado_em ? "usou em " + quando(p.usado_em) : "vale até " + dataBR(p.vence_em)}</small></div>
+      <div class="q">${p.usado_em ? '<span class="tag verde">usado</span>' : '<span class="tag ouro">a usar</span>'}</div></div>`).join("");
+    f.querySelector(".ficha-corpo").innerHTML = `
+      <div class="ficha-num"><div><b>${x.carimbos}<small style="font-size:.8rem;color:var(--mut)"> de ${x.meta}</small></b><span>carimbos agora</span></div>
+        <div><b>${dias}</b><span>${dias === 1 ? "dia que veio" : "dias que veio"}</span></div>
+        <div><b>${x.ultima ? dataBR(x.ultima).slice(0, 5) : "—"}</b><span>última visita</span></div></div>
+      <div class="ficha-acoes">${zap(x.whatsapp)}</div>
+      ${pr ? `<section><h3>Almoços grátis</h3>${pr}</section>` : ""}
+      <section><h3>Dias que veio</h3>${lin || '<p class="vazio">Ainda não voltou depois do cadastro.</p>'}</section>`;
+  }
+  document.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-ficha]"); if (!r || !r.dataset.ficha) return;
+    if (e.target.closest("a, button, input, textarea, select, label")) return;
+    abrirFicha(r.dataset.ficha, r);
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-ficha]")) { e.preventDefault(); abrirFicha(e.target.dataset.ficha, e.target); }
+  });
 
   // ---------- Equipe ----------
   async function abaEquipe(c) {
