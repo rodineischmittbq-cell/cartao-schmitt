@@ -215,7 +215,10 @@
   .colunas{display:flex;align-items:flex-end;gap:10px;height:230px;border-bottom:1px solid var(--ln);padding-bottom:0}
   .col-d{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0;position:relative}
   .col-d .pilha{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
-  .col-d i{display:block;width:100%;border-radius:4px 4px 1px 1px}
+  .col-d i{display:flex;align-items:center;justify-content:center;width:100%;border-radius:4px 4px 1px 1px;overflow:hidden;min-height:0}
+  .col-d i em{font:700 .8rem var(--f-num);font-style:normal;color:#0b1c27;font-variant-numeric:tabular-nums;line-height:1}
+  .col-d i.cad em{color:#3a2a0c}
+  .col-d .tot{font:700 .82rem var(--f-num);color:var(--ink);text-align:center;margin-bottom:3px;font-variant-numeric:tabular-nums}
   .col-d span{position:absolute;top:100%;margin-top:8px;font-size:.72rem;color:var(--mut);text-align:center;line-height:1.25;white-space:nowrap}
   .car{background:var(--acc)}.cad{background:var(--gold)}
   .legenda{display:flex;gap:16px;font-size:.78rem;color:var(--mut);margin-top:44px}
@@ -226,7 +229,7 @@
   .horas .b i{display:block;height:100%;background:linear-gradient(90deg,#0b7fae,var(--acc));border-radius:5px}
   .horas b{font-variant-numeric:tabular-nums;text-align:right}
   .perto{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:2px}
-  .perto li{display:grid;grid-template-columns:minmax(0,1fr) auto 24px 32px;gap:10px;align-items:center;padding:6px 0;font-size:.88rem}
+  .perto li{display:grid;grid-template-columns:minmax(0,1fr) auto 24px 32px 32px;gap:10px;align-items:center;padding:6px 0;font-size:.88rem}
   .perto .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
   .perto .pts{display:flex;gap:3px}.perto .pts i{width:7px;height:7px;border-radius:50%;background:#21404f}.perto .pts i.c{background:var(--acc)}
   .perto b{font:700 1rem var(--f-num);text-align:right}
@@ -431,7 +434,7 @@
     const faixas = [["faixa1_3", "Começando", somaC(1, 3), "1 a 3 carimbos"], ["faixa4_7", "No meio", somaC(4, 7), "4 a 7 carimbos"],
       ["faixa8_11", "Quase lá", somaC(8, meta - 1), `8 a ${meta - 1} carimbos`], ["a_usar", "Com almoço grátis para usar", v.a_usar, "completaram a cartela"]];
     const dias0 = v.dias || [], ini = dias0.findIndex((d) => d.carimbos + d.cadastros > 0), diasG = ini < 0 ? dias0 : dias0.slice(ini);
-    const mxD = Math.max(1, ...diasG.map((d) => d.carimbos + d.cadastros));
+    const mxD = 1.14 * Math.max(1, ...diasG.map((d) => d.carimbos + d.cadastros));
     const horas = v.horas || [], mxH = Math.max(1, ...horas.map((x) => x.n));
     const DS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
     const perto = (v.perto || []).filter((x) => x.carimbos > 0);
@@ -465,7 +468,7 @@
     <div class="graf2">
       <section aria-labelledby="tDias"><h3 id="tDias">Últimos dias</h3><p class="sub">Carimbos e cartões novos por dia</p>
         <div class="colunas">${diasG.map((d) => `<div class="col-d" title="${dataBR(d.dia)}: ${d.carimbos} carimbos, ${d.cadastros} cartões novos">
-          <div class="pilha"><i class="cad" style="height:${100 * d.cadastros / mxD}%"></i><i class="car" style="height:${100 * d.carimbos / mxD}%"></i></div>
+          <div class="pilha"><b class="tot">${d.carimbos + d.cadastros}</b><i class="cad" style="height:${100 * d.cadastros / mxD}%">${d.cadastros ? `<em>${d.cadastros}</em>` : ""}</i><i class="car" style="height:${100 * d.carimbos / mxD}%">${d.carimbos ? `<em>${d.carimbos}</em>` : ""}</i></div>
           <span>${DS[new Date(d.dia + "T12:00").getDay()]}<br>${d.dia.slice(8)}/${d.dia.slice(5, 7)}</span></div>`).join("")}</div>
         <div class="legenda"><span><i class="car"></i>Carimbos</span><span><i class="cad"></i>Cartões novos</span></div></section>
       <section aria-labelledby="tHoras"><h3 id="tHoras">Que horas o cliente encosta</h3><p class="sub">Últimos 14 dias</p>
