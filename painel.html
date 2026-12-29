@@ -297,6 +297,14 @@
   .entrada .topo-e span{display:block;font-size:.82rem;color:var(--mut)}
   .spinner.escuro{border-color:rgba(255,255,255,.15);border-top-color:var(--acc)}
   @media (prefers-reduced-motion:reduce){.toast,.chave span,.chave span::after{transition:none}.ao i{animation:none}}
+  /* Acabamento 29/12/2026 (pedido do Rodinei: refinar os detalhes) — no celular, telefone e datas das tabelas ficam numa linha só e a tabela usa melhor a largura */
+  @media (max-width:640px){
+    th,td{padding-left:12px;padding-right:12px}
+    td{white-space:nowrap}
+    td:first-child{white-space:normal;min-width:148px}
+    th:first-child,td:first-child{padding-left:16px}
+    td .linha{flex-wrap:nowrap}
+  }
 </style>
 </head>
 <body>
