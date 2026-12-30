@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=20261212a">
-<script src="config.js?v=20261211"></script>
+<link rel="stylesheet" href="estilo.css?v=20261230b">
+<script src="config.js?v=20261230"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -89,7 +89,8 @@
       <button class="link" type="button" id="jaTenho">Já tenho cartão</button>
       ${REGRAS}
     </form>`;
-    csMascaraData(document.getElementById("nasc"));
+    csMascaraData(document.getElementById("nasc")); csConfereData(document.getElementById("nasc"));
+    csMascaraFone(document.getElementById("whats")); csConfereFone(document.getElementById("whats"));
     document.getElementById("jaTenho").onclick = () => telaEntrar();
     document.getElementById("f").addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -98,11 +99,13 @@
       const whatsapp = document.getElementById("whats").value;
       const nascimento = csDataIso(document.getElementById("nasc").value);
       const lgpd = document.getElementById("lgpd").checked;
-      const falha = (t) => { e.hidden = false; e.textContent = t; };
-      if (!nome) return falha("Digite o seu nome completo.");
-      if (nome.split(/\s+/).filter((p) => p.replace(/[^\p{L}]/gu, "").length >= 2).length < 2) return falha("Digite nome e sobrenome. É assim que o caixa vai achar você na hora do almoço grátis.");
-      if (whatsapp.replace(/\D/g, "").length < 10) return falha("Digite o WhatsApp com DDD.");
-      if (!nascimento) return falha("Digite a data de aniversário completa, por exemplo 06/11/1985.");
+      // o aviso continua embaixo, como antes, e agora também marca e leva até o campo que falta
+      const falha = (t, campo) => { e.hidden = false; e.textContent = t; if (campo) { const c = document.getElementById(campo); csAvisoCampo(c, t); c.focus(); c.addEventListener("input", () => csAvisoCampo(c, ""), { once: true }); } };
+      e.hidden = true;
+      if (!nome) return falha("Digite o seu nome completo.", "nome");
+      if (nome.split(/\s+/).filter((p) => p.replace(/[^\p{L}]/gu, "").length >= 2).length < 2) return falha("Digite nome e sobrenome. É assim que o caixa vai achar você na hora do almoço grátis.", "nome");
+      if (csFoneNumeros(whatsapp).length < 10) { document.getElementById("whats").focus(); document.getElementById("whats").blur(); e.hidden = false; e.textContent = "Digite o WhatsApp com DDD."; return; }
+      if (!nascimento) return falha("Digite a data de aniversário completa, por exemplo 06/11/1985.", "nasc");
       if (!lgpd) return falha("Marque o aceite do regulamento para criar o cartão.");
       ok.disabled = true; ok.textContent = "Criando o seu cartão…";
       const meta_ads = document.getElementById("metaAds").checked;
@@ -127,7 +130,8 @@
       <button class="btn principal" id="ok" type="submit">Entrar</button>
       <button class="link" type="button" id="voltar">Ainda não tenho cartão</button>
     </form>`;
-    csMascaraData(document.getElementById("nasc"));
+    csMascaraData(document.getElementById("nasc")); csConfereData(document.getElementById("nasc"));
+    csMascaraFone(document.getElementById("whats")); csConfereFone(document.getElementById("whats"));
     document.getElementById("voltar").onclick = () => telaCadastro();
     document.getElementById("f").addEventListener("submit", async (ev) => {
       ev.preventDefault();

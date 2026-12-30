@@ -73,6 +73,10 @@ input[type=text]:focus,input[type=tel]:focus,input[type=password]:focus,input[ty
 .btn:disabled{opacity:.55;cursor:default}
 .link{background:none;border:0;padding:4px;color:var(--azul-fundo);font-weight:700;cursor:pointer;text-align:center;font-size:.92rem;text-decoration:underline;text-underline-offset:3px}
 .err{color:var(--erro);font-size:.88rem;font-weight:600}
+/* aviso logo abaixo do campo (csAvisoCampo) */
+.campo .dica{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--erro);font-size:.86rem;font-weight:600;line-height:1.35}
+.campo .dica button{font:inherit;font-weight:700;color:#fff;background:var(--azul);border:0;border-radius:999px;padding:7px 14px;min-height:36px;cursor:pointer}
+.campo.erro input{border-color:var(--erro)}
 .small{font-size:.85rem}
 .muted{color:var(--cinza)}
 details{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px 14px;font-size:.9rem}

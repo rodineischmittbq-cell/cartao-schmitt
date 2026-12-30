@@ -39,12 +39,68 @@ window.CS_ERROS = {
   erro_interno: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };
 // Data digitada: DD/MM/AAAA com as barras automáticas
+// Aceita a data do jeito que a pessoa digitar: 06111985, 6/11/1985, 6-11-85... e arruma para DD/MM/AAAA
 window.csMascaraData = function (el) {
-  el.addEventListener("input", () => {
-    const d = el.value.replace(/\D/g, "").slice(0, 8);
+  el.addEventListener("input", (ev) => {
+    let v = el.value;
+    // digitou um separador depois de um número só ("6/"): completa com zero ("06/")
+    if (/\D$/.test(v) && ev.inputType !== "deleteContentBackward") {
+      const p = v.split(/\D+/).filter(Boolean);
+      if (p.length && p.length <= 2 && p[p.length - 1].length === 1) p[p.length - 1] = "0" + p[p.length - 1];
+      v = p.join("");
+    }
+    const d = v.replace(/\D/g, "").slice(0, 8);
     el.value = d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4)
              : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
   });
+  // ano com 2 números (85) vira 1985; se passar do ano atual, é do século passado
+  el.addEventListener("blur", () => {
+    const m = el.value.match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
+    if (m) el.value = m[1] + "/" + m[2] + "/" + ((+m[3] <= new Date().getFullYear() % 100 ? 2000 : 1900) + +m[3]);
+  });
+};
+// Só os números do telefone, sem +55 e sem zero na frente
+window.csFoneNumeros = function (s) {
+  let d = String(s || "").replace(/\D/g, "");
+  if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
+  return d.replace(/^0+/, "").slice(0, 11);
+};
+// Aceita o WhatsApp do jeito que vier (+55, zero na frente, espaços) e mostra como (47) 99999-0000
+window.csMascaraFone = function (el) {
+  const arruma = () => {
+    const d = csFoneNumeros(el.value);
+    el.value = d.length > 10 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7)
+             : d.length > 6 ? "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6)
+             : d.length > 2 ? "(" + d.slice(0, 2) + ") " + d.slice(2) : d;
+  };
+  el.addEventListener("input", (ev) => { if (ev.inputType !== "deleteContentBackward") arruma(); });
+  // ao sair do campo: número sem DDD (8 ou 9 números) aparece como 99999-0000, sem parênteses enganando
+  el.addEventListener("blur", () => { const d = csFoneNumeros(el.value); if (d.length === 8 || d.length === 9) el.value = d.slice(0, -4) + "-" + d.slice(-4); else arruma(); });
+};
+// Aviso logo abaixo do campo (some com texto vazio). acao = { texto, fazer } vira um botão dentro do aviso
+window.csAvisoCampo = function (el, texto, acao) {
+  const lab = el.closest("label") || el.parentNode;
+  let a = lab.querySelector(".dica");
+  if (!texto) { if (a) a.remove(); lab.classList.remove("erro"); el.removeAttribute("aria-invalid"); return; }
+  if (!a) { a = document.createElement("span"); a.className = "dica"; a.setAttribute("role", "alert"); lab.appendChild(a); }
+  a.textContent = texto + " "; lab.classList.add("erro"); el.setAttribute("aria-invalid", "true");
+  if (acao) { const b = document.createElement("button"); b.type = "button"; b.textContent = acao.texto; b.onclick = (ev) => { ev.preventDefault(); acao.fazer(); }; a.appendChild(b); }
+};
+// Confere o WhatsApp ao sair do campo: sem DDD, oferece o 47 num toque
+window.csConfereFone = function (el) {
+  const ver = () => {
+    const d = csFoneNumeros(el.value);
+    if (!d || d.length >= 10) return csAvisoCampo(el, "");
+    if (d.length === 8 || d.length === 9) return csAvisoCampo(el, "Faltou o DDD.", { texto: "Usar 47", fazer: () => { el.value = "47" + d; el.dispatchEvent(new Event("blur")); } });
+    csAvisoCampo(el, "Número incompleto. Exemplo: (47) 99999-9999.");
+  };
+  el.addEventListener("blur", ver);
+  el.addEventListener("input", () => { if (csFoneNumeros(el.value).length >= 10) csAvisoCampo(el, ""); });
+};
+// Confere a data ao sair do campo
+window.csConfereData = function (el) {
+  el.addEventListener("blur", () => csAvisoCampo(el, !el.value || csDataIso(el.value) ? "" : "Essa data não existe. Exemplo: 06/11/1985."));
+  el.addEventListener("input", () => { if (csDataIso(el.value)) csAvisoCampo(el, ""); });
 };
 // Converte DD/MM/AAAA para AAAA-MM-DD; devolve "" se a data não existir
 window.csDataIso = function (s) {
