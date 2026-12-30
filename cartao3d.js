@@ -10,7 +10,8 @@ const REPOUSO = { x: -.3, y: .13 };              // inclinação do cartão para
 const FOLGA = { x: .22, y: .34 };                // o quanto ele cede ao dedo antes de segurar
 const ALTO = 30;                                 // de que altura a moeda cai
 
-/* Devolve { el, iniciar } ou lança erro (aparelho sem 3D). dados: { nome, carimbos, meta, novos } */
+/* Devolve { el, iniciar } ou lança erro (aparelho sem 3D). dados: { nome, carimbos, meta, novos, completa }
+   completa: a cartela fechou agora; carimbos vem como a meta e a última moeda é a do prêmio */
 export function criarCartao3D(dados) {
   const meta = dados.meta, depois = dados.carimbos, novos = Math.max(1, dados.novos || 1), antes = depois - novos;
   if (meta !== 12 || antes < 0 || depois > meta) throw new Error("cartela fora do desenho");
@@ -21,7 +22,7 @@ export function criarCartao3D(dados) {
   /* ---------- desenhos que viram a "pele" do cartão e das moedas ---------- */
   const tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
   const tex = (canvas, cor = true) => { const t = new THREE.CanvasTexture(canvas); if (cor) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  function frente(qtd) {
+  function frente(qtd, premio) {                 // premio: a cartela fechou; a faixa vira dourada
     const [c, g] = tela(LARG * PX, ALT * PX), w = c.width, h = c.height;
     const gr = g.createLinearGradient(0, 0, w * .55, h); gr.addColorStop(0, "#075f85"); gr.addColorStop(.8, "#052c40"); gr.addColorStop(1, "#031c29");
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -32,13 +33,14 @@ export function criarCartao3D(dados) {
     while (g.measureText(dados.nome).width > 600 && corpo > 36) { corpo -= 4; g.font = `700 ${corpo}px Figtree`; }   // nome comprido encolhe
     g.fillText(dados.nome, 84, 208);
     g.textAlign = "right"; g.font = "700 30px Figtree"; g.globalAlpha = .8; g.fillText("CARIMBOS", w - 86, 124); g.globalAlpha = 1;
-    g.font = "400 112px Marcellus"; g.fillText(`${qtd}/${meta}`, w - 82, 232);
+    g.font = "400 112px Marcellus"; if (premio) g.fillStyle = "#f6cf7c"; g.fillText(`${qtd}/${meta}`, w - 82, 232); g.fillStyle = "#fff";
     const y0 = 300, hf = 150, pr = g.createLinearGradient(0, y0, 0, y0 + hf);
-    pr.addColorStop(0, "#f6f8fa"); pr.addColorStop(.55, "#cfd6dc"); pr.addColorStop(1, "#a3adb5");
+    if (premio) { pr.addColorStop(0, "#fbe6ad"); pr.addColorStop(.55, "#e9bb57"); pr.addColorStop(1, "#c08a2a"); }
+    else { pr.addColorStop(0, "#f6f8fa"); pr.addColorStop(.55, "#cfd6dc"); pr.addColorStop(1, "#a3adb5"); }
     g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(0, y0 + hf, w, 12);
     g.fillStyle = pr; g.fillRect(0, y0, w, hf);
     g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, y0, w, 4);
-    g.fillStyle = "#1d2a33"; g.textAlign = "center"; g.font = "400 86px Marcellus"; g.fillText("Cartão Schmitt", w / 2, y0 + 105);
+    g.fillStyle = premio ? "#4a2c05" : "#1d2a33"; g.textAlign = "center"; g.font = "400 86px Marcellus"; g.fillText(premio ? "Almoço grátis" : "Cartão Schmitt", w / 2, y0 + 105);
     for (let i = 0; i < meta; i++) {             // os lugares vazios, com o número; o último é o prêmio
       const p = lugar(i), x = w / 2 + p.x * PX, y = h / 2 - p.y * PX, ult = i === meta - 1, r = RAIO * PX - 6;
       g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = ult ? "rgba(232,163,61,.12)" : "rgba(0,0,0,.16)"; g.fill();
@@ -50,7 +52,7 @@ export function criarCartao3D(dados) {
     return c;
   }
   /* a face da moeda, desenhada duas vezes: em cinzas (o relevo) e na cor do metal (fundo fosco, desenho polido) */
-  function desenhoMoeda(hoje, fundo, alto) {
+  function desenhoMoeda(hoje, fundo, alto, estrela) {
     const S = 1024, [c, g] = tela(S, S), R = S / 2;
     g.fillStyle = fundo; g.fillRect(0, 0, S, S);
     g.strokeStyle = alto; g.fillStyle = alto; g.lineCap = "round"; g.lineJoin = "round";
@@ -59,11 +61,12 @@ export function criarCartao3D(dados) {
     for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2; g.beginPath(); g.arc(R + Math.cos(a) * 442, R + Math.sin(a) * 442, 5, 0, 7); g.fill(); }
     const frase = "SCHMITT • ALMOÇO • SCHMITT • ALMOÇO • "; g.font = "700 82px Figtree"; g.textAlign = "center"; g.textBaseline = "middle";
     [...frase].forEach((ch, k) => { const a = (k / frase.length) * Math.PI * 2 - Math.PI / 2; g.save(); g.translate(R + Math.cos(a) * 368, R + Math.sin(a) * 368); g.rotate(a + Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); });
-    if (hoje) { g.font = "700 300px Figtree"; g.fillText(String(HOJE.getDate()), R, R - 34); g.font = "700 104px Figtree"; g.fillText(MESES[HOJE.getMonth()], R, R + 164); }
+    if (estrela) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 100 : 236; g[k ? "lineTo" : "moveTo"](R + Math.cos(a) * r, R + 8 + Math.sin(a) * r); } g.closePath(); g.fill(); }
+    else if (hoje) { g.font = "700 300px Figtree"; g.fillText(String(HOJE.getDate()), R, R - 34); g.font = "700 104px Figtree"; g.fillText(MESES[HOJE.getMonth()], R, R + 164); }
     else { g.font = "400 470px Marcellus"; g.fillText("S", R, R + 22); }
     const [m, gm] = tela(512, 512); gm.imageSmoothingQuality = "high"; gm.drawImage(c, 0, 0, 512, 512); return m;   // reduz para alisar as bordas
   }
-  const peleMoeda = (hoje) => ({ cor: tex(hoje ? desenhoMoeda(true, "#9c6f1f", "#f7d98a") : desenhoMoeda(false, "#56626b", "#e4e9ec")), rel: tex(desenhoMoeda(hoje, "#555", "#eee"), false) });
+  const peleMoeda = (hoje, estrela) => ({ cor: tex(hoje ? desenhoMoeda(true, "#9c6f1f", "#f7d98a", estrela) : desenhoMoeda(false, "#56626b", "#e4e9ec")), rel: tex(desenhoMoeda(hoje, "#555", "#eee", estrela), false) });
 
   /* ---------- a cena ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });   // lança erro se o aparelho não tiver 3D
@@ -92,26 +95,27 @@ export function criarCartao3D(dados) {
   { const p = geoFace.attributes.position, uv = geoFace.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / LARG + .5, p.getY(i) / ALT + .5); }
   const lado = new THREE.Mesh(geoFace, new THREE.MeshPhysicalMaterial({ map: tex(frente(antes)), roughness: .78, metalness: 0, clearcoat: .12, clearcoatRoughness: .6, envMapIntensity: .08 }));
   lado.position.z = ESP / 2 + .37; lado.receiveShadow = true; cartao.add(lado);
-  const pintar = (qtd) => { lado.material.map.dispose(); lado.material.map = tex(frente(qtd)); lado.material.needsUpdate = true; };
+  const pintar = (qtd, premio) => { lado.material.map.dispose(); lado.material.map = tex(frente(qtd, premio)); lado.material.needsUpdate = true; };
 
   /* as moedas: prata para os almoços anteriores, ouro para o de hoje */
   const moedas = [];
-  function moeda(hoje) {
-    const pele = peleMoeda(hoje), cor = hoje ? 0xd9a441 : 0xbfc7cd;
+  function moeda(hoje, estrela) {
+    const pele = peleMoeda(hoje, estrela), cor = hoje ? 0xd9a441 : 0xbfc7cd;
     const liso = new THREE.MeshStandardMaterial({ color: cor, metalness: .82, roughness: .44, envMapIntensity: .8 });
     const topo = new THREE.MeshStandardMaterial({ map: pele.cor, metalness: .82, roughness: .42, envMapIntensity: .85, bumpMap: pele.rel, bumpScale: 2.2 });
     const m = new THREE.Mesh(new THREE.CylinderGeometry(RAIO, RAIO, 1.1, 96), [liso, topo, liso]);
     m.rotation.set(Math.PI / 2, Math.PI / 2, 0); m.castShadow = true; m.receiveShadow = true;   // deitada de frente, com o desenho em pé
-    const g = new THREE.Group(); g.add(m); g.userData.hoje = hoje; moedas.push(g); return g;
+    const g = new THREE.Group(); g.add(m); g.userData.hoje = hoje; g.userData.estrela = estrela; moedas.push(g); return g;
   }
   const Z0 = ESP / 2 + .37 + .56;
   for (let i = 0; i < antes; i++) { const g = moeda(false), p = lugar(i); g.position.set(p.x, p.y, Z0); g.rotation.z = (((i * 37) % 23) - 11) * Math.PI / 180; cartao.add(g); }
   const novas = [];                              // as de hoje (2 na segunda-feira em dobro)
   for (let k = 0; k < novos; k++) {
-    const g = moeda(true), p = lugar(antes + k); g.position.set(p.x, p.y, Z0 + ALTO); g.rotation.z = -.14 + k * .2; cartao.add(g);
+    const premio = !!dados.completa && antes + k === meta - 1;                    // a moeda que fecha a cartela leva a estrela
+    const g = moeda(true, premio), p = lugar(antes + k); g.position.set(p.x, p.y, Z0 + ALTO); g.rotation.z = -.14 + k * .2; cartao.add(g);
     const anel = new THREE.Mesh(new THREE.RingGeometry(RAIO + .2, RAIO + .75, 72), new THREE.MeshBasicMaterial({ color: 0xf2c56a, transparent: true, opacity: 0, depthWrite: false }));
     anel.position.set(p.x, p.y, ESP / 2 + .42); cartao.add(anel);
-    novas.push({ g, anel, sai: .9 + k * .5, pousou: 0, fim: false });
+    novas.push({ g, anel, premio, sai: .9 + k * .5, pousou: 0, fim: false });
   }
 
   /* ---------- movimento ---------- */
@@ -133,11 +137,11 @@ export function criarCartao3D(dados) {
       else if (q < .62) { const k2 = q / .62; n.g.position.z = Z0 + ALTO * (1 - k2 * k2); n.g.rotation.x = (1 - k2) * (1 - k2) * Math.PI * 3; caindo = true; }
       else {
         const s = q - .62; n.g.position.z = Z0 + Math.max(0, Math.sin(s * 17) * 2.6 * Math.exp(-s * 7)); n.g.rotation.x = 0;
-        if (!n.pousou) { n.pousou = t; pintar(antes + k + 1); giro.vx -= .45; }      // pousou: o contador sobe e o cartão sente a pancada
+        if (!n.pousou) { n.pousou = t; pintar(antes + k + 1, n.premio); giro.vx -= n.premio ? .7 : .45; }      // pousou: o contador sobe e o cartão sente a pancada
         if (s > .7) n.fim = true; else caindo = true;
       }
-      const o = n.pousou ? (t - n.pousou) / .55 : 2;                               // onda dourada, uma vez
-      n.anel.material.opacity = o < 1 ? .85 * (1 - o) : 0; n.anel.scale.setScalar(o < 1 ? 1 + o * .9 : 1);
+      const o = n.pousou ? (t - n.pousou) / (n.premio ? .9 : .55) : 2;                               // onda dourada, uma vez
+      n.anel.material.opacity = o < 1 ? .85 * (1 - o) : 0; n.anel.scale.setScalar(o < 1 ? 1 + o * (n.premio ? 4.5 : .9) : 1);
       if (o < 1) caindo = true;
     });
     renderer.render(cena, cam);
@@ -175,9 +179,9 @@ export function criarCartao3D(dados) {
     // espera as letras (no máximo 1,2 s) e redesenha, para o cartão não nascer com a letra errada
     await Promise.race([Promise.all([document.fonts.load("400 80px Marcellus"), document.fonts.load("700 60px Figtree")]).catch(() => {}), new Promise((r) => setTimeout(r, 1200))]);
     pintar(antes);
-    moedas.forEach((g) => { const t = g.children[0].material[1], pele = peleMoeda(g.userData.hoje); t.map = pele.cor; t.bumpMap = pele.rel; t.needsUpdate = true; });
+    moedas.forEach((g) => { const t = g.children[0].material[1], pele = peleMoeda(g.userData.hoje, g.userData.estrela); t.map = pele.cor; t.bumpMap = pele.rel; t.needsUpdate = true; });
     inicio = performance.now() / 1000;
-    if (calmo) novas.forEach((n, k) => { n.fim = true; n.pousou = -9; }), pintar(depois);   // sem movimento: já mostra pronto
+    if (calmo) novas.forEach((n, k) => { n.fim = true; n.pousou = -9; }), pintar(depois, !!dados.completa);   // sem movimento: já mostra pronto
     acordar();
   }
   return { el, iniciar, estado: () => ({ pronto, rodando }) };

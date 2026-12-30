@@ -24,6 +24,7 @@
   const ESTRELA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1L3.2 9.2l6.1-.8z"/></svg>';
   const fundo = (cls) => { document.body.className = cls; document.querySelector('meta[name="theme-color"]').content = cls === "ouro-fundo" ? "#b8721a" : cls === "alerta-fundo" ? "#1c2c36" : "#083b55"; };
   const verCartao = `<a class="btn vidro" href="index.html">Ver meu cartão</a>`;
+  let modulo3d = null;
 
   function tela({ cls = "listras", icone, titulo, texto, extras = "", mini = "", acoes = verCartao, topo }) {
     fundo(cls);
@@ -38,6 +39,19 @@
         ${extras}
       </div>
       <div class="acoes">${acoes}</div>`;
+  }
+  // Mostra a tela com o cartão 3D no lugar do medalhão; se o 3D não vier a tempo ou falhar, mostra a tela simples de sempre
+  async function com3d(simples, dados, rotulo) {
+    let c3d = null;
+    try {
+      const m = await Promise.race([modulo3d, new Promise((ok) => setTimeout(() => ok(null), 1500))]);
+      if (m) c3d = m.criarCartao3D(dados);
+    } catch (_) { c3d = null; }
+    if (!c3d) return tela(simples);
+    tela({ ...simples, mini: "", topo: `<div class="palco3d" id="palco3d" role="img" aria-label="${rotulo}"></div>` });
+    const palco = document.getElementById("palco3d");
+    palco.append(c3d.el);
+    c3d.iniciar().catch(() => { palco.outerHTML = `<div class="carimbo">${simples.icone}</div>${simples.mini || ""}`; });
   }
   function miniSelos(c, novos) {
     let h = "";
@@ -55,7 +69,7 @@
   }
 
   // O cartão em 3D começa a carregar junto com o registro; se não vier a tempo ou o aparelho não abrir, vale a tela simples
-  const modulo3d = import("./cartao3d.js").catch(() => null);
+  modulo3d = import("./cartao3d.js").catch(() => null);
   const r = await csApi("/toque", { tag, token });
   const c = r.cliente || {};
   const nome = csEsc(csPrimeiro(c.nome));
@@ -66,24 +80,21 @@
 
   switch (r.status) {
     case "carimbado": {
-      let c3d = null;
-      try {
-        const m = await Promise.race([modulo3d, new Promise((ok) => setTimeout(() => ok(null), 1500))]);
-        if (m) c3d = m.criarCartao3D({ nome: csPrimeiro(c.nome), carimbos: c.carimbos, meta: c.meta, novos: r.qtd || 1 });
-      } catch (_) { c3d = null; }
       const simples = { icone: CS_ICONE_PRATO, titulo: r.dobro ? "+2 carimbos" : "+1 carimbo",
         texto: `${r.dobro ? "Segunda-feira vale em dobro! " : ""}Obrigado pelo almoço, ${nome}. Você tem ${c.carimbos} de ${c.meta}.`,
         mini: miniSelos(c, r.qtd || 1), extras };
-      if (!c3d) { tela(simples); break; }
-      tela({ ...simples, mini: "", topo: `<div class="palco3d" id="palco3d" role="img" aria-label="Seu Cartão Schmitt com ${c.carimbos} de ${c.meta} carimbos"></div>` });
-      const palco = document.getElementById("palco3d");
-      palco.append(c3d.el);
-      c3d.iniciar().catch(() => { palco.outerHTML = `<div class="carimbo">${CS_ICONE_PRATO}</div>${miniSelos(c, r.qtd || 1)}`; });
+      await com3d(simples, { nome: csPrimeiro(c.nome), carimbos: c.carimbos, meta: c.meta, novos: r.qtd || 1 },
+        `Seu Cartão Schmitt com ${c.carimbos} de ${c.meta} carimbos`);
       break;
     }
-    case "cartela_completa":
-      tela({ cls: "ouro-fundo", icone: ESTRELA, titulo: "Cartela completa!",
-        texto: `Seu próximo almoço é por nossa conta, ${nome}. Use de segunda a quinta até ${csData(c.premio && c.premio.vence_em)}.`, extras }); break;
+    case "cartela_completa": {
+      const simples = { cls: "ouro-fundo", icone: ESTRELA, titulo: "Cartela completa!",
+        texto: `Seu próximo almoço é por nossa conta, ${nome}. Use de segunda a quinta até ${csData(c.premio && c.premio.vence_em)}.`, extras };
+      // o servidor já zerou a cartela (o que passou de 12 foi para a próxima): a tela mostra a que acabou de fechar
+      const novos = Math.max(1, (r.qtd || 1) - (c.carimbos || 0));
+      await com3d(simples, { nome: csPrimeiro(c.nome), carimbos: c.meta, meta: c.meta, novos, completa: true }, "Seu Cartão Schmitt com a cartela completa");
+      break;
+    }
     case "cadastro_hoje":
       tela({ icone: CS_ICONE_PRATO, titulo: "Bem-vindo ao Cartão Schmitt!",
         texto: `Seus ${c.carimbos} carimbos de hoje já estão no cartão, ${nome}. No próximo almoço, encoste de novo.`,
