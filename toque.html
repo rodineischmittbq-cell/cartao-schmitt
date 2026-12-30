@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=20261212a">
+<link rel="stylesheet" href="estilo.css?v=20261230a">
 <script src="config.js"></script>
 </head>
 <body class="listras">
@@ -25,13 +25,13 @@
   const fundo = (cls) => { document.body.className = cls; document.querySelector('meta[name="theme-color"]').content = cls === "ouro-fundo" ? "#b8721a" : cls === "alerta-fundo" ? "#1c2c36" : "#083b55"; };
   const verCartao = `<a class="btn vidro" href="index.html">Ver meu cartão</a>`;
 
-  function tela({ cls = "listras", icone, titulo, texto, extras = "", mini = "", acoes = verCartao }) {
+  function tela({ cls = "listras", icone, titulo, texto, extras = "", mini = "", acoes = verCartao, topo }) {
     fundo(cls);
     app.className = "festa anima";
     app.innerHTML = `
       <div class="centro">
         <img class="logo-p" src="logo.png" alt="Schmitt Buffet e Eventos">
-        <div class="carimbo">${icone}</div>
+        ${topo || `<div class="carimbo">${icone}</div>`}
         <h1>${titulo}</h1>
         ${texto ? `<p>${texto}</p>` : ""}
         ${mini}
@@ -54,6 +54,8 @@
     return;
   }
 
+  // O cartão em 3D começa a carregar junto com o registro; se não vier a tempo ou o aparelho não abrir, vale a tela simples
+  const modulo3d = import("./cartao3d.js").catch(() => null);
   const r = await csApi("/toque", { tag, token });
   const c = r.cliente || {};
   const nome = csEsc(csPrimeiro(c.nome));
@@ -63,10 +65,22 @@
   if (c.aniversario && c.aniversario.disponivel) extras += `<div class="extra"><b>Feliz aniversário!</b>Veio com ${c.aniversario.acompanhantes} amigos pagantes? Avise o caixa: o seu almoço é por nossa conta.</div>`;
 
   switch (r.status) {
-    case "carimbado":
-      tela({ icone: CS_ICONE_PRATO, titulo: r.dobro ? "+2 carimbos" : "+1 carimbo",
+    case "carimbado": {
+      let c3d = null;
+      try {
+        const m = await Promise.race([modulo3d, new Promise((ok) => setTimeout(() => ok(null), 1500))]);
+        if (m) c3d = m.criarCartao3D({ nome: csPrimeiro(c.nome), carimbos: c.carimbos, meta: c.meta, novos: r.qtd || 1 });
+      } catch (_) { c3d = null; }
+      const simples = { icone: CS_ICONE_PRATO, titulo: r.dobro ? "+2 carimbos" : "+1 carimbo",
         texto: `${r.dobro ? "Segunda-feira vale em dobro! " : ""}Obrigado pelo almoço, ${nome}. Você tem ${c.carimbos} de ${c.meta}.`,
-        mini: miniSelos(c, r.qtd || 1), extras }); break;
+        mini: miniSelos(c, r.qtd || 1), extras };
+      if (!c3d) { tela(simples); break; }
+      tela({ ...simples, mini: "", topo: `<div class="palco3d" id="palco3d" role="img" aria-label="Seu Cartão Schmitt com ${c.carimbos} de ${c.meta} carimbos"></div>` });
+      const palco = document.getElementById("palco3d");
+      palco.append(c3d.el);
+      c3d.iniciar().catch(() => { palco.outerHTML = `<div class="carimbo">${CS_ICONE_PRATO}</div>${miniSelos(c, r.qtd || 1)}`; });
+      break;
+    }
     case "cartela_completa":
       tela({ cls: "ouro-fundo", icone: ESTRELA, titulo: "Cartela completa!",
         texto: `Seu próximo almoço é por nossa conta, ${nome}. Use de segunda a quinta até ${csData(c.premio && c.premio.vence_em)}.`, extras }); break;
